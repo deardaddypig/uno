@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>經典歡樂 UNO 線上卡牌對戰</title>
+  <title>經典歡樂 UNO 線上對戰</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- PeerJS WebRTC 跨裝置 P2P 即時連線引擎（附帶 jsDelivr 自動備援載入） -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"
+    onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s);"></script>
 
   <style>
     :root {
@@ -239,6 +242,10 @@
     </div>
 
     <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btnToggleHistory" class="hidden bg-slate-800/90 hover:bg-slate-700 text-emerald-300 px-3 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1.5 text-xs md:text-sm font-bold" title="出牌紀錄">
+        <i class="fa-solid fa-clock-rotate-left text-base"></i>
+        <span class="hidden sm:inline">出牌紀錄</span>
+      </button>
       <button id="btnSoundToggle" class="bg-slate-800/90 hover:bg-slate-700 text-amber-300 w-10 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center justify-center" title="音效開關">
         <i id="iconSound" class="fa-solid fa-volume-high text-lg"></i>
       </button>
@@ -267,7 +274,7 @@
         </div>
         <h1 class="text-2xl md:text-3xl font-black tracking-wide text-white mt-1">歡樂桌遊線上對戰</h1>
         <p class="text-emerald-300/90 text-sm mt-1">支援智慧電腦單機練習 ＆ 好友即時連線同樂</p>
-        <p class="text-emerald-300/90 text-sm mt-1">歡迎前來 www.relaxshing.com 更多好玩遊戲</p>
+        <p class="text-emerald-300/90 text-sm mt-1">歡迎前來參觀 www.relaxshing.com 更多遊戲</p>
       </div>
 
       <!-- 玩家名稱設定 -->
@@ -282,9 +289,9 @@
             <i class="fa-solid fa-dice text-lg"></i>
           </button>
         </div>
-        <div id="userIdDisplayBox" class="mt-1.5 text-[11px] text-slate-400 flex items-center justify-between px-1">
-          <span>連線識別 ID：<span id="textFullUserId" class="font-mono text-slate-300 select-all">連線準備中...</span></span>
-          <span id="onlineStatusDot" class="inline-flex items-center gap-1 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>連線就緒</span>
+        <div id="userIdDisplayBox" class="mt-1.5 text-[11px] text-slate-400 flex items-center justify-between px-1 gap-2">
+          <span class="truncate">識別碼：<span id="textFullUserId" class="font-mono text-slate-300 select-all">準備中...</span></span>
+          <span id="onlineStatusDot" class="inline-flex items-center gap-1 text-emerald-400 shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>多人引擎就緒</span>
         </div>
       </div>
 
@@ -349,6 +356,9 @@
               加入房間
             </button>
           </div>
+          <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+            <i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i>支援直接開啟本地 HTML 跨裝置連線，或開新分頁輸入同房號本機秒連對戰！
+          </p>
         </div>
       </div>
     </div>
@@ -359,7 +369,12 @@
     <div class="max-w-xl w-full bg-slate-900/90 backdrop-blur-xl rounded-3xl p-6 md:p-8 border border-white/15 shadow-2xl my-auto">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-700/80">
         <div>
-          <span class="text-xs font-bold text-sky-400 uppercase tracking-wider">多人連線準備大廳</span>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="text-xs font-bold text-sky-400 uppercase tracking-wider">多人連線準備大廳</span>
+            <span id="lobbyTransportBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              🟢 跨網 P2P 直連已就緒
+            </span>
+          </div>
           <div class="flex items-center gap-2 mt-0.5">
             <h2 class="text-2xl font-black text-white">房間代碼：</h2>
             <span id="lobbyRoomCode" class="font-mono text-2xl font-black text-amber-300 bg-slate-800 px-3 py-0.5 rounded-xl border border-amber-400/30 tracking-widest">------</span>
@@ -371,15 +386,15 @@
             <span>複製代碼</span>
           </button>
           <button id="btnCopyInviteLink" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3 py-2.5 rounded-xl border border-slate-600 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-link text-sky-400"></i>
-            <span>複製連結</span>
+            <i class="fa-solid fa-share-nodes text-sky-400"></i>
+            <span>複製邀請</span>
           </button>
         </div>
       </div>
 
       <!-- 房主設定區 -->
       <div id="hostSettingsPanel" class="my-4 bg-slate-800/70 rounded-2xl p-4 border border-slate-700/80 space-y-3">
-        <div class="flex items-center justify-between text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span class="font-bold text-slate-200"><i class="fa-solid fa-users text-sky-400 mr-1.5"></i>人數上限</span>
           <div class="flex gap-1.5">
             <button data-maxp="2" class="lobby-maxp-btn px-3 py-1 rounded-lg text-xs font-black bg-slate-700 text-slate-300">2 人</button>
@@ -388,15 +403,19 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-4 pt-1 border-t border-slate-700/60 text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-700/60 text-sm">
           <label class="flex items-center gap-2 cursor-pointer">
             <input id="chkPublicRoom" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded" />
             <span class="text-slate-200 font-bold text-xs md:text-sm">開放「快速配對」加入</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer">
             <input id="chkFillAi" type="checkbox" checked class="w-4 h-4 accent-amber-500 rounded" />
-            <span class="text-slate-200 font-bold text-xs md:text-sm">空位自動補滿 AI 機器人</span>
+            <span class="text-slate-200 font-bold text-xs md:text-sm">開局空位自動補滿 AI</span>
           </label>
+          <button id="btnAddBotNow" class="bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-lg text-xs font-black transition flex items-center gap-1">
+            <i class="fa-solid fa-robot"></i>
+            <span>+ 補 1 位 AI</span>
+          </button>
         </div>
       </div>
 
@@ -542,6 +561,21 @@
       </div>
     </div>
 
+    <!-- 可收合的即時出牌紀錄側欄 -->
+    <aside id="historyDrawer" class="hidden fixed right-3 top-16 bottom-24 w-72 max-w-[85vw] bg-slate-900/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl z-40 flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/80">
+        <span class="font-black text-sm text-emerald-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-list-ul"></i>即時出牌紀錄
+        </span>
+        <button id="btnCloseHistory" class="text-slate-400 hover:text-white w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="historyListContainer" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs text-slate-200">
+        <!-- 動態插入紀錄 -->
+      </div>
+    </aside>
+
     <!-- 中央大字特效容器 -->
     <div id="centerBannerContainer" class="pointer-events-none fixed inset-0 z-50 overflow-hidden"></div>
   </section>
@@ -660,11 +694,91 @@
   <!-- 右上／頂部輕量 Toast 通知容器 -->
   <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
 
-  <!-- ==================== 遊戲核心與 Firebase 即時連線邏輯 ==================== -->
+  <!-- ==================== 遊戲核心與三層自動降級連線系統 ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    /* =========================================================================
+     * 0. 安全環境工具封裝（徹底防止 file://、blob:、沙盒環境拋出 SecurityError）
+     * ========================================================================= */
+    const memoryStore = {};
+    const safeStorage = {
+      get(key) {
+        try {
+          if (typeof window !== 'undefined' && window.sessionStorage) {
+            const v = window.sessionStorage.getItem(key);
+            if (v !== null) return v;
+          }
+        } catch (e) {}
+        return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+      },
+      set(key, val) {
+        memoryStore[key] = String(val);
+        try {
+          if (typeof window !== 'undefined' && window.sessionStorage) {
+            window.sessionStorage.setItem(key, String(val));
+          }
+        } catch (e) {}
+      },
+      remove(key) {
+        delete memoryStore[key];
+        try {
+          if (typeof window !== 'undefined' && window.sessionStorage) {
+            window.sessionStorage.removeItem(key);
+          }
+        } catch (e) {}
+      }
+    };
+
+    function isRestrictedUrlEnv() {
+      try {
+        const proto = window.location.protocol;
+        return proto === 'file:' || proto === 'blob:' || proto === 'data:' || window.location.href === 'about:srcdoc';
+      } catch (e) {
+        return true;
+      }
+    }
+
+    function safeUpdateUrlRoomParam(roomCode) {
+      if (isRestrictedUrlEnv()) return;
+      try {
+        const url = new URL(window.location.href);
+        if (roomCode) {
+          url.searchParams.set('room', roomCode);
+        } else {
+          url.searchParams.delete('room');
+        }
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {
+        // 在 file:// 或受限 iframe 內靜默忽略，絕不中斷開房流程
+      }
+    }
+
+    function safeGetUrlRoomParam() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const code = params.get('room');
+        return code ? code.trim().toUpperCase() : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function safeClone(obj) {
+      if (!obj) return obj;
+      try {
+        if (typeof structuredClone === 'function') return structuredClone(obj);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function withTimeout(promise, ms, label = 'timeout') {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(label)), ms);
+        promise.then(
+          (val) => { clearTimeout(timer); resolve(val); },
+          (err) => { clearTimeout(timer); reject(err); }
+        );
+      });
+    }
 
     /* =========================================================================
      * 1. Web Audio API 音效合成引擎（無外部音檔依賴，穩定清脆）
@@ -681,7 +795,7 @@
           if (AudioCtx) this.ctx = new AudioCtx();
         }
         if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
+          this.ctx.resume().catch(() => {});
         }
       }
 
@@ -702,9 +816,7 @@
           gain.connect(this.ctx.destination);
           osc.start(now);
           osc.stop(now + duration + 0.02);
-        } catch (e) {
-          // 忽略瀏覽器未互動前的自動播放限制錯誤
-        }
+        } catch (e) {}
       }
 
       cardPlay() {
@@ -770,23 +882,26 @@
 
     const AI_NAMES = ['閃電柴犬 AI', '宇宙貓咪 AI', '奇異果博士 AI', '暴風企鵝 AI', '呆萌水豚 AI'];
     const FUNNY_PLAYER_NAMES = ['王牌出牌手', '快樂小水豚', '幸運星玩家', 'UNO大宗師', '逆轉勝達人', '神抽小天才'];
+    const PEER_PREFIX = 'uno-hk-2026-';
+    const PUBLIC_MATCH_CODE = 'PUBLIC1';
+    const ICE_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' }
+    ];
 
     let cardUidCounter = 1;
 
-    // 建立完整 108 張標準 UNO 牌組
     function createStandardDeck() {
       const deck = [];
       for (const color of COLORS) {
-        // 每色 0 各 1 張
         deck.push({ id: `c_${cardUidCounter++}_${Math.random().toString(36).slice(2,6)}`, color, value: '0' });
-        // 1~9、skip、reverse、draw2 每色各 2 張
         const doubleValues = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'skip', 'reverse', 'draw2'];
         for (const val of doubleValues) {
           deck.push({ id: `c_${cardUidCounter++}_${Math.random().toString(36).slice(2,6)}`, color, value: val });
           deck.push({ id: `c_${cardUidCounter++}_${Math.random().toString(36).slice(2,6)}`, color, value: val });
         }
       }
-      // 黑色萬用牌 Wild 4 張、Wild +4 4 張
       for (let i = 0; i < 4; i++) {
         deck.push({ id: `c_${cardUidCounter++}_${Math.random().toString(36).slice(2,6)}`, color: 'wild', value: 'wild' });
         deck.push({ id: `c_${cardUidCounter++}_${Math.random().toString(36).slice(2,6)}`, color: 'wild', value: 'wild4' });
@@ -803,7 +918,6 @@
       return copy;
     }
 
-    // 單張牌積分計算
     function getCardPoints(card) {
       if (!card) return 0;
       if (card.color === 'wild') return 50;
@@ -811,7 +925,6 @@
       return parseInt(card.value, 10) || 0;
     }
 
-    // 判斷某張手牌是否可合法打出
     function canPlayCard(card, topCard, currentColor) {
       if (!card || !topCard) return false;
       if (card.color === 'wild') return true;
@@ -820,7 +933,6 @@
       return false;
     }
 
-    // 取得卡牌顯示文字與符號 HTML
     function getCardSymbolDisplay(card) {
       switch (card.value) {
         case 'skip':
@@ -838,7 +950,6 @@
       }
     }
 
-    // 產生單張 UNO 卡牌 DOM 元素
     function createCardElement(card, options = {}) {
       const { playable = false, interactive = false, small = false } = options;
       const el = document.createElement('div');
@@ -861,138 +972,193 @@
     }
 
     /* =========================================================================
-     * 3. 應用程式狀態與 Firebase 初始化（嚴格遵守安全路徑與認證規範）
+     * 3. 三層自動降級連線架構（Firebase -> PeerJS WebRTC -> BroadcastChannel）
      * ========================================================================= */
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'uno-classic-web-game';
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let myUserId = '';
-    let myPlayerName = '';
+    let appId = 'uno-classic-web-game';
+    try {
+      if (typeof __app_id !== 'undefined' && __app_id) appId = String(__app_id);
+    } catch (e) {}
 
-    // 遊戲模式狀態：'menu' | 'single' | 'lobby' | 'multi'
+    // Firebase 動態模組參照（僅在有合法設定時才動態匯入，本地 file:// 絕不崩潰）
+    let fb = null; // { db, auth, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs }
+    let firebaseReady = false;
+
+    // 玩家本機識別碼（確保同分頁重整能重連回原座位，不同分頁擁有獨立座位方便本機測試！）
+    let myUserId = safeStorage.get('uno_tab_uid');
+    if (!myUserId) {
+      myUserId = 'p_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+      safeStorage.set('uno_tab_uid', myUserId);
+    }
+    let myPlayerName = safeStorage.get('uno_player_name') || '';
+
+    // 連線傳輸層狀態：'none' | 'firebase' | 'p2p'
+    let activeTransport = 'none';
+    let transportRole = 'none'; // 'host' | 'client' | 'firebase'
+    let p2pStatusBadge = '🟢 跨網 P2P 直連已就緒';
+
+    // PeerJS 與 BroadcastChannel 實例管理
+    let peerInstance = null;
+    let publicBeaconPeer = null;    // 當房主開放快速配對時，額外嘗試註冊公開配對信標
+    let hostClientConns = new Map(); // peerConnId -> { conn, playerId }
+    let clientToHostConn = null;
+    let roomBroadcastChannel = null;
+    let publicLobbyChannel = null;
+
     let currentScreen = 'menu';
     let selectedAiCount = 3;
-
-    // 牌局狀態物件（單機與多人共用一致的資料結構）
     let gameState = null;
     let activeRoomCode = null;
     let roomUnsubscribe = null;
+    let isBusyConnecting = false;
 
-    // 本地暫存互動狀態
-    let pendingWildCardId = null;     // 等待選色的萬用牌 ID
-    let preUnoArmed = false;          // 出倒數第二張前預先按下 UNO
+    let pendingWildCardId = null;
+    let preUnoArmed = false;
     let aiTurnTimeout = null;
     let aiCatchTimeout = null;
-    let lastBannerSeq = 0;            // 避免重複播放中央特效動畫
+    let lastBannerSeq = 0;
     let confirmCallback = null;
 
-    // 初始化玩家名稱（從 session 記憶或隨機產生，不使用禁止的儲存 API 以外方式，並儲存於雲端個人檔案）
     function initDefaultPlayerName() {
       const rand = FUNNY_PLAYER_NAMES[Math.floor(Math.random() * FUNNY_PLAYER_NAMES.length)];
       const num = Math.floor(10 + Math.random() * 89);
       myPlayerName = `${rand}${num}`;
-      document.getElementById('inputPlayerName').value = myPlayerName;
+      safeStorage.set('uno_player_name', myPlayerName);
+      const input = document.getElementById('inputPlayerName');
+      if (input) input.value = myPlayerName;
     }
 
-    async function initFirebaseSystem() {
+    // 第一層：安全嘗試載入 Firebase（完全 try-catch + 3.5 秒超時，無設定時靜默跳過）
+    async function tryInitFirebaseSafely() {
+      document.getElementById('textFullUserId').textContent = myUserId;
+      let rawCfg = null;
       try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          document.getElementById('textFullUserId').textContent = '單機離線模式';
-          return;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          rawCfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
         }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        // RULE 3: 先執行認證並 await，再進行任何 Firestore 讀寫
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        onAuthStateChanged(auth, async (user) => {
-          currentUser = user;
-          if (user) {
-            myUserId = user.uid;
-            document.getElementById('textFullUserId').textContent = myUserId;
-            await loadUserProfileAndAutoReconnect();
-          }
-        });
-      } catch (err) {
-        console.error('Firebase 初始化失敗:', err);
-        document.getElementById('textFullUserId').textContent = '僅限單機模式';
+      } catch (e) {
+        rawCfg = null;
       }
-    }
 
-    // 讀取玩家雲端儲存的暱稱與斷線重連房間資訊（遵守 RULE 1 路徑）
-    async function loadUserProfileAndAutoReconnect() {
-      if (!currentUser || !db) return;
+      if (!rawCfg || !rawCfg.apiKey || !rawCfg.projectId) {
+        firebaseReady = false;
+        return false;
+      }
+
       try {
-        const profileRef = doc(db, 'artifacts', appId, 'users', myUserId, 'profile', 'info');
-        const snap = await getDoc(profileRef);
-        let savedRoom = null;
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.playerName) {
-            myPlayerName = data.playerName;
-            document.getElementById('inputPlayerName').value = myPlayerName;
-          }
-          if (data.activeRoomCode) {
-            savedRoom = data.activeRoomCode;
-          }
-        } else {
-          await saveUserProfile({ playerName: myPlayerName, activeRoomCode: '' });
-        }
+        const initTask = (async () => {
+          const [appMod, authMod, fsMod] = await Promise.all([
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+            import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+          ]);
 
-        // 檢查網址參數是否有邀請房間代碼 ?room=XXXXXX
-        const urlParams = new URLSearchParams(window.location.search);
-        const inviteRoom = urlParams.get('room');
-        if (inviteRoom && inviteRoom.trim().length >= 4) {
-          const code = inviteRoom.trim().toUpperCase();
-          document.getElementById('inputRoomCode').value = code;
-          await joinMultiplayerRoom(code);
-          return;
-        }
+          const app = appMod.initializeApp(rawCfg);
+          const auth = authMod.getAuth(app);
+          const db = fsMod.getFirestore(app);
 
-        // 若有未結束的房間紀錄，嘗試自動斷線重連回原座位
-        if (savedRoom) {
-          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', savedRoom);
-          const roomSnap = await getDoc(roomRef);
-          if (roomSnap.exists()) {
-            const rData = roomSnap.data();
-            const stillInRoom = (rData.players || []).some(p => p.id === myUserId);
-            if (stillInRoom && rData.status !== 'closed') {
-              showToast(`已為您自動重連回房間 ${savedRoom}！`, 'info');
-              subscribeToRoom(savedRoom);
-              return;
+          let token = null;
+          try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              token = __initial_auth_token;
             }
+          } catch (e) {}
+
+          if (token) {
+            await authMod.signInWithCustomToken(auth, token);
+          } else {
+            await authMod.signInAnonymously(auth);
           }
-          await saveUserProfile({ activeRoomCode: '' });
-        }
-      } catch (e) {
-        console.error('讀取個人設定失敗:', e);
+
+          if (auth.currentUser && auth.currentUser.uid) {
+            myUserId = auth.currentUser.uid;
+            document.getElementById('textFullUserId').textContent = myUserId;
+          }
+
+          fb = {
+            db,
+            auth,
+            doc: fsMod.doc,
+            getDoc: fsMod.getDoc,
+            setDoc: fsMod.setDoc,
+            updateDoc: fsMod.updateDoc,
+            deleteDoc: fsMod.deleteDoc,
+            onSnapshot: fsMod.onSnapshot,
+            collection: fsMod.collection,
+            getDocs: fsMod.getDocs
+          };
+          firebaseReady = true;
+          return true;
+        })();
+
+        await withTimeout(initTask, 3500, 'firebase_init_timeout');
+        return firebaseReady;
+      } catch (err) {
+        console.warn('雲端設定不可用或超時，已自動切換至 P2P / 本機連線引擎:', err.message);
+        firebaseReady = false;
+        fb = null;
+        return false;
       }
     }
 
-    async function saveUserProfile(partial) {
-      if (!currentUser || !db) return;
-      try {
-        const profileRef = doc(db, 'artifacts', appId, 'users', myUserId, 'profile', 'info');
-        await setDoc(profileRef, {
-          playerName: myPlayerName,
-          updatedAt: Date.now(),
-          ...partial
-        }, { merge: true });
-      } catch (e) {
-        console.error('儲存個人設定失敗:', e);
+    function updateLobbyTransportUI(badgeText, styleType = 'emerald') {
+      p2pStatusBadge = badgeText;
+      const el = document.getElementById('lobbyTransportBadge');
+      if (!el) return;
+      el.textContent = badgeText;
+      if (styleType === 'amber') {
+        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+      } else if (styleType === 'sky') {
+        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30';
+      } else {
+        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
       }
+    }
+
+    // 清理所有 P2P、BroadcastChannel 與雲端監聽資源
+    function cleanupAllTransports() {
+      clearTimeout(aiTurnTimeout);
+      clearTimeout(aiCatchTimeout);
+
+      if (roomUnsubscribe) {
+        try { roomUnsubscribe(); } catch (e) {}
+        roomUnsubscribe = null;
+      }
+      if (clientToHostConn) {
+        try { clientToHostConn.close(); } catch (e) {}
+        clientToHostConn = null;
+      }
+      hostClientConns.forEach(({ conn }) => {
+        try { conn.close(); } catch (e) {}
+      });
+      hostClientConns.clear();
+
+      if (publicBeaconPeer) {
+        try { publicBeaconPeer.destroy(); } catch (e) {}
+        publicBeaconPeer = null;
+      }
+      if (peerInstance) {
+        try { peerInstance.destroy(); } catch (e) {}
+        peerInstance = null;
+      }
+      if (roomBroadcastChannel) {
+        try { roomBroadcastChannel.close(); } catch (e) {}
+        roomBroadcastChannel = null;
+      }
+      if (publicLobbyChannel) {
+        try { publicLobbyChannel.close(); } catch (e) {}
+        publicLobbyChannel = null;
+      }
+
+      activeTransport = 'none';
+      transportRole = 'none';
+      activeRoomCode = null;
+      safeStorage.remove('uno_active_room');
+      safeStorage.remove('uno_saved_host_state');
+      safeUpdateUrlRoomParam('');
     }
 
     /* =========================================================================
-     * 4. UI 通知、特效字與畫面切換工具
+     * 4. UI 通知、特效字、出牌紀錄抽屜與畫面切換工具
      * ========================================================================= */
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
@@ -1010,7 +1176,7 @@
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(-8px)';
         setTimeout(() => toast.remove(), 300);
-      }, 2600);
+      }, 2800);
     }
 
     function showCenterBanner(text, colorTheme = 'amber') {
@@ -1023,13 +1189,12 @@
         blue: 'from-sky-400 via-blue-500 to-indigo-600',
         amber: 'from-amber-300 via-yellow-400 to-red-500'
       };
-      banner.className = `effect-banner absolute left-1/2 top-1/2 font-black text-4xl md:text-6xl italic tracking-wider px-8 py-3 rounded-3xl bg-gradient-to-r ${gradients[colorTheme] || gradients.amber} text-slate-950 border-4 border-white shadow-2xl whitespace-nowrap`;
+      banner.className = `effect-banner absolute left-1/2 top-1/2 font-black text-3xl sm:text-4xl md:text-6xl italic tracking-wider px-6 md:px-8 py-3 rounded-3xl bg-gradient-to-r ${gradients[colorTheme] || gradients.amber} text-slate-950 border-4 border-white shadow-2xl whitespace-nowrap`;
       banner.textContent = text;
       container.appendChild(banner);
       setTimeout(() => banner.remove(), 1450);
     }
 
-    // 卡牌飛行視覺動畫
     function animateFlyingCard(fromEl, toEl, cardData = null) {
       if (!fromEl || !toEl) return;
       const fromRect = fromEl.getBoundingClientRect();
@@ -1068,18 +1233,23 @@
 
       const badge = document.getElementById('headerModeBadge');
       const btnLeave = document.getElementById('btnLeaveGame');
+      const btnHistory = document.getElementById('btnToggleHistory');
 
       if (screenName === 'single') {
         badge.textContent = '單人 vs 電腦';
         badge.classList.remove('hidden');
         btnLeave.classList.remove('hidden');
+        btnHistory.classList.remove('hidden');
       } else if (screenName === 'multi') {
-        badge.textContent = `連線房號 ${activeRoomCode || ''}`;
+        badge.textContent = `房號 ${activeRoomCode || ''}`;
         badge.classList.remove('hidden');
         btnLeave.classList.remove('hidden');
+        btnHistory.classList.remove('hidden');
       } else {
         badge.classList.add('hidden');
         btnLeave.classList.add('hidden');
+        btnHistory.classList.add('hidden');
+        document.getElementById('historyDrawer').classList.add('hidden');
       }
     }
 
@@ -1091,12 +1261,21 @@
     }
 
     /* =========================================================================
-     * 5. 核心牌局初始化與規則引擎（支援單人與多人狀態同步）
+     * 5. 核心牌局初始化與規則引擎（108 張標準規則 + 歷史紀錄）
      * ========================================================================= */
+    function appendHistoryLog(state, text) {
+      state.actionLog = text;
+      if (!Array.isArray(state.historyLogs)) state.historyLogs = [];
+      const timeStr = new Date().toLocaleTimeString('zh-HK', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      state.historyLogs.unshift(`[${timeStr}] ${text}`);
+      if (state.historyLogs.length > 35) {
+        state.historyLogs = state.historyLogs.slice(0, 35);
+      }
+    }
+
     function buildNewMatchState(playersList, mode = 'single', roomMeta = {}) {
       let deck = createStandardDeck();
 
-      // 每位玩家發 7 張手牌
       const initializedPlayers = playersList.map(p => {
         const hand = deck.splice(0, 7);
         return {
@@ -1109,31 +1288,34 @@
         };
       });
 
-      // 翻開第一張「數字牌 (0~9)」作為起始棄牌堆頂牌，確保開局公平清晰
+      // 翻開第一張起始牌（若抽到 Wild +4 則重洗翻開，確保開局公平清晰）
       let firstCardIndex = deck.findIndex(c => c.color !== 'wild' && !['skip', 'reverse', 'draw2'].includes(c.value));
       if (firstCardIndex === -1) firstCardIndex = 0;
       const firstCard = deck.splice(firstCardIndex, 1)[0];
 
-      return {
+      const startMsg = `牌局開始！起始牌為【${COLOR_NAMES[firstCard.color]} ${firstCard.value}】`;
+      const newState = {
         mode,
         status: 'playing',
         players: initializedPlayers,
         deck,
         discardPile: [firstCard],
         currentColor: firstCard.color === 'wild' ? 'red' : firstCard.color,
-        direction: 1, // 1: 順時針, -1: 逆時針
+        direction: 1,
         turnIndex: 0,
-        drawnCardId: null, // 若當前玩家剛抽了一張可打出的牌，紀錄其 ID 等待決定
-        actionLog: `牌局開始！起始牌為【${COLOR_NAMES[firstCard.color]} ${firstCard.value}】`,
+        drawnCardId: null,
+        actionLog: startMsg,
+        historyLogs: [],
         bannerEvent: { seq: Date.now(), text: '牌局開始！', theme: 'amber' },
         winnerId: null,
         winnerName: null,
         winScore: 0,
         ...roomMeta
       };
+      appendHistoryLog(newState, startMsg);
+      return newState;
     }
 
-    // 從抽牌堆安全抽 N 張牌（若抽牌堆用完，自動保留棄牌堆最上面一張並重洗其餘棄牌）
     function drawCardsFromState(state, count) {
       const drawn = [];
       let reshuffled = false;
@@ -1147,7 +1329,6 @@
             state.discardPile = [topCard];
             reshuffled = true;
           } else {
-            // 極端情況：全場牌都在玩家手上無牌可抽
             break;
           }
         }
@@ -1157,12 +1338,11 @@
       }
 
       if (reshuffled) {
-        showToast('抽牌堆已用完，已將棄牌堆重新洗牌！', 'info');
+        appendHistoryLog(state, '🔄 抽牌堆用盡，已保留頂牌並重洗棄牌堆！');
       }
       return drawn;
     }
 
-    // 計算下一位玩家索引
     function getNextTurnIndex(totalPlayers, currentIndex, direction, step = 1) {
       let idx = currentIndex;
       for (let i = 0; i < step; i++) {
@@ -1171,12 +1351,10 @@
       return idx;
     }
 
-    // 執行出牌邏輯（更新狀態並回傳是否成功）
     function executePlayCardOnState(state, playerIndex, cardId, chosenWildColor = null, declaredUno = false) {
       const player = state.players[playerIndex];
       if (!player || state.turnIndex !== playerIndex || state.status !== 'playing') return false;
 
-      // 若處於「剛抽牌二選一」狀態，只能打出剛抽到的那張牌
       if (state.drawnCardId && state.drawnCardId !== cardId) return false;
 
       const cardIdx = player.hand.findIndex(c => c.id === cardId);
@@ -1187,19 +1365,16 @@
 
       if (!canPlayCard(card, topCard, state.currentColor)) return false;
 
-      // 移除手牌並放入棄牌堆
       player.hand.splice(cardIdx, 1);
       state.discardPile.push(card);
       state.drawnCardId = null;
 
-      // 處理 UNO 宣告狀態
       if (player.hand.length === 1) {
         player.saidUno = !!declaredUno;
       } else {
         player.saidUno = false;
       }
 
-      // 檢查是否出完所有手牌獲勝！
       if (player.hand.length === 0) {
         let totalPoints = 0;
         state.players.forEach((p, idx) => {
@@ -1211,12 +1386,11 @@
         state.winnerId = player.id;
         state.winnerName = player.name;
         state.winScore = totalPoints;
-        state.actionLog = `🎉 ${player.name} 出完最後一張牌獲勝！贏得 ${totalPoints} 分！`;
+        appendHistoryLog(state, `🎉 ${player.name} 出完最後一張牌獲勝！贏得 ${totalPoints} 分！`);
         state.bannerEvent = { seq: Date.now(), text: `${player.name} 獲勝！`, theme: 'amber' };
         return true;
       }
 
-      // 設定生效顏色
       const effectiveColor = card.color === 'wild' ? (chosenWildColor || 'red') : card.color;
       state.currentColor = effectiveColor;
 
@@ -1226,26 +1400,24 @@
       let logText = `${player.name} 打出了【${COLOR_NAMES[effectiveColor]} ${sym.label}】`;
       let banner = null;
 
-      // 處理特殊功能牌效果
       if (card.value === 'reverse') {
         if (totalP === 2) {
-          // 2 人對戰特別規則：Reverse 等同於 Skip 對手，自己再出一回合
           step = 2;
           logText = `${player.name} 打出【迴轉】（2人規則：跳過對手再出一回合！）`;
-          banner = { seq: Date.now(), text: '⇄ 迴轉跳過！', theme: effectiveColor };
+          banner = { seq: Date.now(), text: '⇄ REVERSE 跳過！', theme: effectiveColor };
         } else {
           state.direction *= -1;
           step = 1;
           const dirName = state.direction === 1 ? '順時針' : '逆時針';
           logText = `${player.name} 打出【迴轉】！出牌方向改為${dirName}`;
-          banner = { seq: Date.now(), text: `⇄ 迴轉！${dirName}`, theme: effectiveColor };
+          banner = { seq: Date.now(), text: `⇄ REVERSE ${dirName}`, theme: effectiveColor };
         }
       } else if (card.value === 'skip') {
         const skippedIdx = getNextTurnIndex(totalP, playerIndex, state.direction, 1);
         const skippedPlayer = state.players[skippedIdx];
         step = 2;
         logText = `${player.name} 打出【跳過】！${skippedPlayer.name} 暫停一回合`;
-        banner = { seq: Date.now(), text: '⊘ 跳過！', theme: effectiveColor };
+        banner = { seq: Date.now(), text: '⊘ SKIP 跳過！', theme: effectiveColor };
       } else if (card.value === 'draw2') {
         const victimIdx = getNextTurnIndex(totalP, playerIndex, state.direction, 1);
         const victim = state.players[victimIdx];
@@ -1276,14 +1448,45 @@
       }
 
       state.turnIndex = getNextTurnIndex(totalP, playerIndex, state.direction, step);
-      state.actionLog = logText;
+      appendHistoryLog(state, logText);
       if (banner) state.bannerEvent = banner;
 
       return true;
     }
 
+    // 在狀態上執行抽 1 張牌邏輯（供本地、雲端與 P2P 權威房主共用）
+    function executeDrawOneOnState(state, playerIndex) {
+      const player = state.players[playerIndex];
+      if (!player || state.turnIndex !== playerIndex || state.status !== 'playing' || state.drawnCardId) {
+        return { ok: false };
+      }
+
+      const drawn = drawCardsFromState(state, 1);
+      if (drawn.length === 0) {
+        state.turnIndex = getNextTurnIndex(state.players.length, playerIndex, state.direction, 1);
+        appendHistoryLog(state, `牌庫已無牌可抽，${player.name} 跳過回合`);
+        return { ok: true, canPlayImmediately: false };
+      }
+
+      const newCard = drawn[0];
+      player.hand.push(newCard);
+      player.saidUno = false;
+
+      const topCard = state.discardPile[state.discardPile.length - 1];
+      if (canPlayCard(newCard, topCard, state.currentColor)) {
+        state.drawnCardId = newCard.id;
+        appendHistoryLog(state, `${player.name} 抽了 1 張牌（可選擇立即打出或保留）`);
+        return { ok: true, canPlayImmediately: true };
+      } else {
+        state.drawnCardId = null;
+        state.turnIndex = getNextTurnIndex(state.players.length, playerIndex, state.direction, 1);
+        appendHistoryLog(state, `${player.name} 抽了 1 張牌並結束回合`);
+        return { ok: true, canPlayImmediately: false };
+      }
+    }
+
     /* =========================================================================
-     * 6. 玩家與電腦 AI 操作觸發器
+     * 6. 權威房主訊息路由與狀態同步（支援 P2P 客端傳送指令、房主驗證廣播）
      * ========================================================================= */
     function getMyPlayerIndex() {
       if (!gameState || !gameState.players) return -1;
@@ -1291,27 +1494,239 @@
       return gameState.players.findIndex(p => p.id === myId);
     }
 
-    // 提交狀態變更（單機直接渲染，多人寫入 Firestore 即時同步）
+    function sendActionToHost(actionPayload) {
+      const packet = {
+        type: 'CLIENT_ACTION',
+        roomCode: activeRoomCode,
+        senderId: myUserId,
+        senderName: myPlayerName,
+        ...actionPayload
+      };
+
+      if (clientToHostConn && clientToHostConn.open) {
+        try { clientToHostConn.send(packet); } catch (e) {}
+      }
+      if (roomBroadcastChannel) {
+        try { roomBroadcastChannel.postMessage(packet); } catch (e) {}
+      }
+    }
+
+    // 房主廣播最新房間／牌局狀態給所有 PeerJS 客端與本機 BroadcastChannel 分頁
+    function hostBroadcastState(nextState) {
+      nextState.updatedAt = Date.now();
+      gameState = nextState;
+
+      // 儲存房主快照於 sessionStorage，讓房主重新整理分頁也能秒速恢復房間！
+      if (activeRoomCode) {
+        try {
+          safeStorage.set('uno_saved_host_state', JSON.stringify(nextState));
+        } catch (e) {}
+      }
+
+      const packet = {
+        type: 'ROOM_STATE_SYNC',
+        roomCode: activeRoomCode,
+        state: nextState
+      };
+
+      hostClientConns.forEach(({ conn }) => {
+        if (conn && conn.open) {
+          try { conn.send(packet); } catch (e) {}
+        }
+      });
+
+      if (roomBroadcastChannel) {
+        try { roomBroadcastChannel.postMessage(packet); } catch (e) {}
+      }
+
+      onRoomStateReceived(nextState);
+    }
+
+    // 房主接收並處理來自客端（PeerJS 或 BroadcastChannel）的所有互動指令
+    function hostProcessClientPacket(packet, sourceConn = null) {
+      if (!gameState || transportRole !== 'host') return;
+      if (!packet || packet.roomCode !== activeRoomCode) return;
+
+      const senderId = packet.senderId;
+      const senderName = (packet.senderName || '線上玩家').slice(0, 14);
+
+      if (packet.type === 'JOIN_REQUEST') {
+        const cloned = safeClone(gameState);
+        const existingIdx = (cloned.players || []).findIndex(p => p.id === senderId);
+
+        if (existingIdx !== -1) {
+          // 同玩家斷線重連回到原座位，解除 AI 代管
+          cloned.players[existingIdx].isAI = false;
+          cloned.players[existingIdx].name = senderName;
+          if (sourceConn) hostClientConns.set(sourceConn.peer, { conn: sourceConn, playerId: senderId });
+          appendHistoryLog(cloned, `🔗 ${senderName} 已重連回座位！`);
+          hostBroadcastState(cloned);
+          return;
+        }
+
+        if (cloned.status !== 'waiting') {
+          const rejectMsg = { type: 'JOIN_REJECTED', targetId: senderId, reason: '該房間對局已經開始囉！' };
+          if (sourceConn && sourceConn.open) sourceConn.send(rejectMsg);
+          if (roomBroadcastChannel) roomBroadcastChannel.postMessage(rejectMsg);
+          return;
+        }
+
+        if (cloned.players.length >= (cloned.maxPlayers || 4)) {
+          // 若座位裡有預先加入的 AI 機器人，優先讓位給真人玩家加入！
+          const botIdx = cloned.players.findIndex(p => p.isAI);
+          if (botIdx !== -1) {
+            cloned.players.splice(botIdx, 1);
+          } else {
+            const rejectMsg = { type: 'JOIN_REJECTED', targetId: senderId, reason: '該房間人數已滿！' };
+            if (sourceConn && sourceConn.open) sourceConn.send(rejectMsg);
+            if (roomBroadcastChannel) roomBroadcastChannel.postMessage(rejectMsg);
+            return;
+          }
+        }
+
+        cloned.players.push({
+          id: senderId,
+          name: senderName,
+          isAI: false,
+          isReady: true,
+          hand: [],
+          saidUno: false
+        });
+        if (sourceConn) hostClientConns.set(sourceConn.peer, { conn: sourceConn, playerId: senderId });
+        showToast(`${senderName} 加入了房間！`, 'success');
+        hostBroadcastState(cloned);
+        return;
+      }
+
+      if (packet.type !== 'CLIENT_ACTION') return;
+
+      const cloned = safeClone(gameState);
+      const pIdx = (cloned.players || []).findIndex(p => p.id === senderId);
+      if (pIdx === -1) return;
+
+      switch (packet.action) {
+        case 'TOGGLE_READY': {
+          if (cloned.status === 'waiting') {
+            cloned.players[pIdx].isReady = !cloned.players[pIdx].isReady;
+            hostBroadcastState(cloned);
+          }
+          break;
+        }
+        case 'PLAY_CARD': {
+          const ok = executePlayCardOnState(cloned, pIdx, packet.cardId, packet.chosenColor, packet.declaredUno);
+          if (ok) hostBroadcastState(cloned);
+          break;
+        }
+        case 'DRAW_CARD': {
+          const res = executeDrawOneOnState(cloned, pIdx);
+          if (res.ok) hostBroadcastState(cloned);
+          break;
+        }
+        case 'KEEP_DRAWN': {
+          if (cloned.turnIndex === pIdx && cloned.drawnCardId) {
+            cloned.drawnCardId = null;
+            cloned.turnIndex = getNextTurnIndex(cloned.players.length, pIdx, cloned.direction, 1);
+            appendHistoryLog(cloned, `${cloned.players[pIdx].name} 選擇保留剛抽到的牌，結束回合`);
+            hostBroadcastState(cloned);
+          }
+          break;
+        }
+        case 'SHOUT_UNO': {
+          const p = cloned.players[pIdx];
+          if (p && p.hand.length === 1 && !p.saidUno) {
+            p.saidUno = true;
+            appendHistoryLog(cloned, `📢 ${p.name} 補喊了「UNO！」`);
+            cloned.bannerEvent = { seq: Date.now(), text: `${p.name}：UNO！`, theme: 'amber' };
+            hostBroadcastState(cloned);
+          }
+          break;
+        }
+        case 'CATCH_UNO': {
+          const target = cloned.players.find(t => t.id === packet.targetId);
+          if (target && target.hand.length === 1 && !target.saidUno && cloned.status === 'playing') {
+            const penaltyCards = drawCardsFromState(cloned, 2);
+            target.hand.push(...penaltyCards);
+            target.saidUno = false;
+            appendHistoryLog(cloned, `🚨 ${cloned.players[pIdx].name} 抓包 ${target.name} 沒喊 UNO！罰抽 2 張！`);
+            cloned.bannerEvent = { seq: Date.now(), text: `抓包！${target.name} +2張`, theme: 'red' };
+            hostBroadcastState(cloned);
+          }
+          break;
+        }
+        case 'LEAVE_ROOM': {
+          handleRemotePlayerDisconnectOnHost(senderId);
+          break;
+        }
+      }
+    }
+
+    function handleRemotePlayerDisconnectOnHost(playerId) {
+      if (!gameState || transportRole !== 'host') return;
+      const cloned = safeClone(gameState);
+      const idx = (cloned.players || []).findIndex(p => p.id === playerId);
+      if (idx === -1) return;
+
+      const leaverName = cloned.players[idx].name;
+      if (cloned.status === 'waiting') {
+        cloned.players.splice(idx, 1);
+        showToast(`${leaverName} 離開了房間`, 'info');
+      } else {
+        cloned.players[idx].isAI = true;
+        if (!cloned.players[idx].name.includes('AI')) {
+          cloned.players[idx].name = `${leaverName}(AI接管)`;
+        }
+        appendHistoryLog(cloned, `${leaverName} 已離線，自動由 AI 機器人接管座位`);
+      }
+      hostBroadcastState(cloned);
+    }
+
+    // 統一處理收到最新房間狀態後的畫面更新
+    function onRoomStateReceived(data) {
+      gameState = data;
+      if (data.status === 'waiting') {
+        document.getElementById('modalGameOver').classList.add('hidden');
+        switchScreen('lobby');
+        renderLobbyScreen(data);
+      } else if (data.status === 'playing' || data.status === 'finished') {
+        switchScreen('multi');
+        renderGameTable();
+        scheduleAiActionsIfNeeded();
+      }
+    }
+
+    // 提交狀態變更（自動依據當前模式：單機 / P2P房主 / Firebase雲端）
     async function commitGameState(updatedState) {
       if (updatedState.mode === 'single') {
         gameState = updatedState;
         renderGameTable();
         scheduleAiActionsIfNeeded();
-      } else if (updatedState.mode === 'multi' && activeRoomCode && db && currentUser) {
+        return;
+      }
+
+      if (activeTransport === 'p2p') {
+        if (transportRole === 'host') {
+          hostBroadcastState(updatedState);
+        }
+        return;
+      }
+
+      if (activeTransport === 'firebase' && activeRoomCode && fb) {
         try {
-          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', activeRoomCode);
-          await setDoc(roomRef, {
+          const roomRef = fb.doc(fb.db, 'artifacts', appId, 'public', 'data', 'uno_rooms', activeRoomCode);
+          await fb.setDoc(roomRef, {
             ...updatedState,
             updatedAt: Date.now()
           });
         } catch (err) {
-          console.error('同步牌局狀態失敗:', err);
+          console.error('雲端同步狀態失敗:', err);
           showToast('網路同步延遲，請稍候再試', 'warn');
         }
       }
     }
 
-    // 玩家點擊自己的某張手牌
+    /* =========================================================================
+     * 7. 玩家與電腦 AI 操作觸發器
+     * ========================================================================= */
     async function handleHumanCardClick(card, cardEl) {
       if (!gameState || gameState.status !== 'playing') return;
       const myIdx = getMyPlayerIndex();
@@ -1331,14 +1746,12 @@
         return;
       }
 
-      // 若是黑色萬用牌，彈出四色圓盤選擇器
       if (card.color === 'wild') {
         pendingWildCardId = card.id;
         document.getElementById('modalColorPicker').classList.remove('hidden');
         return;
       }
 
-      // 播放飛行與音效並執行出牌
       const discardEl = document.getElementById('discardPileContainer');
       animateFlyingCard(cardEl, discardEl, card);
       if (['skip', 'reverse', 'draw2'].includes(card.value)) {
@@ -1347,15 +1760,18 @@
         sfx.cardPlay();
       }
 
-      const cloned = structuredClone(gameState);
+      if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
+        sendActionToHost({ action: 'PLAY_CARD', cardId: card.id, chosenColor: null, declaredUno: preUnoArmed });
+        preUnoArmed = false;
+        return;
+      }
+
+      const cloned = safeClone(gameState);
       const ok = executePlayCardOnState(cloned, myIdx, card.id, null, preUnoArmed);
       preUnoArmed = false;
-      if (ok) {
-        await commitGameState(cloned);
-      }
+      if (ok) await commitGameState(cloned);
     }
 
-    // 玩家在顏色選擇器選好萬用牌顏色
     async function handleWildColorChosen(chosenColor) {
       document.getElementById('modalColorPicker').classList.add('hidden');
       if (!pendingWildCardId || !gameState) return;
@@ -1364,16 +1780,21 @@
       if (myIdx === -1 || gameState.turnIndex !== myIdx) return;
 
       sfx.specialAction();
-      const cloned = structuredClone(gameState);
-      const ok = executePlayCardOnState(cloned, myIdx, pendingWildCardId, chosenColor, preUnoArmed);
+      const cardId = pendingWildCardId;
+      const declared = preUnoArmed;
       pendingWildCardId = null;
       preUnoArmed = false;
-      if (ok) {
-        await commitGameState(cloned);
+
+      if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
+        sendActionToHost({ action: 'PLAY_CARD', cardId, chosenColor, declaredUno: declared });
+        return;
       }
+
+      const cloned = safeClone(gameState);
+      const ok = executePlayCardOnState(cloned, myIdx, cardId, chosenColor, declared);
+      if (ok) await commitGameState(cloned);
     }
 
-    // 玩家點擊抽牌堆抽 1 張牌
     async function handleHumanDrawClick() {
       if (!gameState || gameState.status !== 'playing') return;
       const myIdx = getMyPlayerIndex();
@@ -1386,54 +1807,37 @@
         return;
       }
 
-      const cloned = structuredClone(gameState);
-      const drawn = drawCardsFromState(cloned, 1);
-      if (drawn.length === 0) {
-        // 牌庫無牌可抽，直接換下一位
-        cloned.turnIndex = getNextTurnIndex(cloned.players.length, myIdx, cloned.direction, 1);
-        cloned.actionLog = `牌庫已無牌可抽，${cloned.players[myIdx].name} 跳過回合`;
-        await commitGameState(cloned);
+      sfx.cardDraw();
+      animateFlyingCard(document.getElementById('drawPileCard'), document.getElementById('myHandContainer'));
+      preUnoArmed = false;
+
+      if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
+        sendActionToHost({ action: 'DRAW_CARD' });
         return;
       }
 
-      const newCard = drawn[0];
-      const me = cloned.players[myIdx];
-      me.hand.push(newCard);
-      me.saidUno = false;
-      preUnoArmed = false;
-
-      sfx.cardDraw();
-      animateFlyingCard(document.getElementById('drawPileCard'), document.getElementById('myHandContainer'));
-
-      const topCard = cloned.discardPile[cloned.discardPile.length - 1];
-      if (canPlayCard(newCard, topCard, cloned.currentColor)) {
-        // 抽到的牌可以打出！進入二選一狀態
-        cloned.drawnCardId = newCard.id;
-        cloned.actionLog = `${me.name} 抽了 1 張牌（可選擇立即打出或保留）`;
-        await commitGameState(cloned);
-      } else {
-        // 抽到的牌不可出，短暫展示後自動結束回合
-        cloned.drawnCardId = null;
-        cloned.turnIndex = getNextTurnIndex(cloned.players.length, myIdx, cloned.direction, 1);
-        cloned.actionLog = `${me.name} 抽了 1 張牌並結束回合`;
-        await commitGameState(cloned);
-      }
+      const cloned = safeClone(gameState);
+      const res = executeDrawOneOnState(cloned, myIdx);
+      if (res.ok) await commitGameState(cloned);
     }
 
-    // 玩家選擇「保留剛抽到的牌並結束回合」
     async function handleKeepDrawnCard() {
       if (!gameState || gameState.status !== 'playing') return;
       const myIdx = getMyPlayerIndex();
       if (myIdx === -1 || gameState.turnIndex !== myIdx || !gameState.drawnCardId) return;
 
-      const cloned = structuredClone(gameState);
+      if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
+        sendActionToHost({ action: 'KEEP_DRAWN' });
+        return;
+      }
+
+      const cloned = safeClone(gameState);
       cloned.drawnCardId = null;
       cloned.turnIndex = getNextTurnIndex(cloned.players.length, myIdx, cloned.direction, 1);
-      cloned.actionLog = `${cloned.players[myIdx].name} 選擇保留剛抽到的牌，結束回合`;
+      appendHistoryLog(cloned, `${cloned.players[myIdx].name} 選擇保留剛抽到的牌，結束回合`);
       await commitGameState(cloned);
     }
 
-    // 玩家點擊「立即打出」剛抽到的牌
     async function handlePlayDrawnCardBtn() {
       if (!gameState || !gameState.drawnCardId) return;
       const myIdx = getMyPlayerIndex();
@@ -1443,7 +1847,6 @@
       await handleHumanCardClick(card, document.getElementById('myHandContainer'));
     }
 
-    // 玩家點擊「喊 UNO！」按鈕
     async function handleShoutUnoClick() {
       if (!gameState || gameState.status !== 'playing') return;
       const myIdx = getMyPlayerIndex();
@@ -1452,7 +1855,6 @@
 
       sfx.unoShout();
 
-      // 情況 A：輪到自己且手牌剩 2 張，準備打出倒數第二張前預先宣告
       if (gameState.turnIndex === myIdx && me.hand.length === 2) {
         preUnoArmed = true;
         showToast('已預先準備喊 UNO！請打出您的手牌', 'success');
@@ -1460,64 +1862,66 @@
         return;
       }
 
-      // 情況 B：手牌已經剩 1 張且尚未宣告，立即補喊 UNO
       if (me.hand.length === 1 && !me.saidUno) {
-        const cloned = structuredClone(gameState);
+        if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
+          sendActionToHost({ action: 'SHOUT_UNO' });
+          return;
+        }
+        const cloned = safeClone(gameState);
         cloned.players[myIdx].saidUno = true;
-        cloned.actionLog = `📢 ${me.name} 補喊了「UNO！」`;
+        appendHistoryLog(cloned, `📢 ${me.name} 補喊了「UNO！」`);
         cloned.bannerEvent = { seq: Date.now(), text: `${me.name}：UNO！`, theme: 'amber' };
         await commitGameState(cloned);
       }
     }
 
-    // 抓包某位剩 1 張牌卻沒喊 UNO 的玩家（人類與 AI 共用）
     async function executeCatchUnoPenalty(catcherName, targetPlayerId) {
       if (!gameState || gameState.status !== 'playing') return;
-      const cloned = structuredClone(gameState);
+      sfx.penaltyCatch();
+
+      if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
+        sendActionToHost({ action: 'CATCH_UNO', targetId: targetPlayerId });
+        return;
+      }
+
+      const cloned = safeClone(gameState);
       const target = cloned.players.find(p => p.id === targetPlayerId);
       if (!target || target.hand.length !== 1 || target.saidUno) return;
 
-      sfx.penaltyCatch();
       const penaltyCards = drawCardsFromState(cloned, 2);
       target.hand.push(...penaltyCards);
       target.saidUno = false;
-      cloned.actionLog = `🚨 ${catcherName} 成功抓包 ${target.name} 忘記喊 UNO！${target.name} 罰抽 2 張牌！`;
+      appendHistoryLog(cloned, `🚨 ${catcherName} 成功抓包 ${target.name} 忘記喊 UNO！${target.name} 罰抽 2 張牌！`);
       cloned.bannerEvent = { seq: Date.now(), text: `抓包！${target.name} 罰抽2張`, theme: 'red' };
       await commitGameState(cloned);
     }
 
     /* =========================================================================
-     * 7. 智慧電腦 AI 出牌與抓包決策引擎
+     * 8. 智慧電腦 AI 出牌與抓包決策引擎
      * ========================================================================= */
     function chooseSmartAiMove(aiPlayer, topCard, currentColor) {
       const legalCards = aiPlayer.hand.filter(c => canPlayCard(c, topCard, currentColor));
       if (legalCards.length === 0) return null;
 
-      // 統計 AI 手中四種顏色的數量，挑出最多的顏色
       const colorCounts = { red: 0, yellow: 0, green: 0, blue: 0 };
       aiPlayer.hand.forEach(c => {
         if (COLORS.includes(c.color)) colorCounts[c.color]++;
       });
       const dominantColor = Object.entries(colorCounts).sort((a, b) => b[1] - a[1])[0][0] || 'red';
 
-      // 為每張可出的牌評分排序：
-      // 1. 優先出非萬用牌的功能牌 (+2, skip, reverse)
-      // 2. 其次出符合自己最多手牌顏色的數字牌
-      // 3. 萬用牌留到關鍵時刻或沒一般牌時才打
       const scored = legalCards.map(card => {
         let score = 0;
         if (card.color !== 'wild') {
-          score += 50; // 優先保留萬用牌，先出彩色牌
+          score += 50;
           if (['draw2', 'skip', 'reverse'].includes(card.value)) {
-            score += 35; // 優先出功能牌干擾對手
+            score += 35;
           } else {
-            score += (parseInt(card.value, 10) || 0); // 數字越大越先出以減少手牌分數風險
+            score += (parseInt(card.value, 10) || 0);
           }
           if (card.color === dominantColor) {
-            score += 18; // 符合手牌最多顏色加分
+            score += 18;
           }
         } else {
-          // 萬用牌：變色比 +4 優先用掉，保留 +4 大招
           score += (card.value === 'wild' ? 15 : 5);
         }
         return { card, score };
@@ -1530,7 +1934,6 @@
       };
     }
 
-    // 判斷目前客戶端是否負責驅動 AI（單人模式由本地驅動，多人模式由房主驅動）
     function isAiController() {
       if (!gameState || gameState.status !== 'playing') return false;
       if (gameState.mode === 'single') return true;
@@ -1544,11 +1947,10 @@
 
       if (!isAiController() || !gameState || gameState.status !== 'playing') return;
 
-      // 1. 檢查場上是否有任何玩家剩 1 張牌未喊 UNO，若有且場上有 AI，設定短暫延遲後由 AI 抓包
       const vulnerableTarget = gameState.players.find(p => p.hand.length === 1 && !p.saidUno);
       const anyAi = gameState.players.find(p => p.isAI && p.id !== vulnerableTarget?.id);
       if (vulnerableTarget && anyAi) {
-        const catchDelay = vulnerableTarget.isAI ? 2300 : 2800; // 留給人類約 2.8 秒反應時間
+        const catchDelay = vulnerableTarget.isAI ? 2300 : 2800;
         aiCatchTimeout = setTimeout(() => {
           if (gameState && gameState.status === 'playing') {
             const checkTarget = gameState.players.find(p => p.id === vulnerableTarget.id);
@@ -1559,7 +1961,6 @@
         }, catchDelay);
       }
 
-      // 2. 檢查當前是否輪到 AI 行動
       const currentPlayer = gameState.players[gameState.turnIndex];
       if (!currentPlayer || !currentPlayer.isAI) return;
 
@@ -1569,14 +1970,13 @@
         const ai = gameState.players[idx];
         if (!ai || !ai.isAI) return;
 
-        const cloned = structuredClone(gameState);
+        const cloned = safeClone(gameState);
         const clonedAi = cloned.players[idx];
         const topCard = cloned.discardPile[cloned.discardPile.length - 1];
 
         const decision = chooseSmartAiMove(clonedAi, topCard, cloned.currentColor);
 
         if (decision) {
-          // AI 剩 2 張要打成 1 張時，82% 高機率記得喊 UNO，18% 偶爾忘記讓玩家抓包！
           const aiRemembersUno = clonedAi.hand.length === 2 ? (Math.random() < 0.82) : false;
           if (['skip', 'reverse', 'draw2', 'wild', 'wild4'].includes(decision.card.value)) {
             sfx.specialAction();
@@ -1588,7 +1988,6 @@
           executePlayCardOnState(cloned, idx, decision.card.id, decision.chosenColor, aiRemembersUno);
           await commitGameState(cloned);
         } else {
-          // AI 無牌可出，抽 1 張牌
           sfx.cardDraw();
           const drawn = drawCardsFromState(cloned, 1);
           if (drawn.length > 0) {
@@ -1596,20 +1995,19 @@
             clonedAi.hand.push(newCard);
             clonedAi.saidUno = false;
 
-            // 若 AI 剛抽到的這張牌可以出，AI 直接智慧打出！
             if (canPlayCard(newCard, topCard, cloned.currentColor)) {
               const afterDecision = chooseSmartAiMove(clonedAi, topCard, cloned.currentColor);
               const chosenColor = afterDecision ? afterDecision.chosenColor : 'red';
               const aiRemembersUno = clonedAi.hand.length === 2 ? (Math.random() < 0.85) : false;
               executePlayCardOnState(cloned, idx, newCard.id, chosenColor, aiRemembersUno);
-              cloned.actionLog = `${clonedAi.name} 抽了 1 張牌並立即打出！`;
+              appendHistoryLog(cloned, `${clonedAi.name} 抽了 1 張牌並立即打出！`);
             } else {
               cloned.turnIndex = getNextTurnIndex(cloned.players.length, idx, cloned.direction, 1);
-              cloned.actionLog = `${clonedAi.name} 無牌可出，抽了 1 張牌`;
+              appendHistoryLog(cloned, `${clonedAi.name} 無牌可出，抽了 1 張牌`);
             }
           } else {
             cloned.turnIndex = getNextTurnIndex(cloned.players.length, idx, cloned.direction, 1);
-            cloned.actionLog = `${clonedAi.name} 跳過回合`;
+            appendHistoryLog(cloned, `${clonedAi.name} 跳過回合`);
           }
           await commitGameState(cloned);
         }
@@ -1617,12 +2015,11 @@
     }
 
     /* =========================================================================
-     * 8. 牌桌畫面完整渲染引擎（對手座位、方向環、可出牌高亮、抓包與結算）
+     * 9. 牌桌畫面完整渲染引擎（含即時出牌紀錄面板）
      * ========================================================================= */
     function renderGameTable() {
       if (!gameState) return;
 
-      // 播放最新特效橫幅（不重複觸發）
       if (gameState.bannerEvent && gameState.bannerEvent.seq !== lastBannerSeq) {
         lastBannerSeq = gameState.bannerEvent.seq;
         showCenterBanner(gameState.bannerEvent.text, gameState.bannerEvent.theme);
@@ -1631,7 +2028,6 @@
         }
       }
 
-      // 1. 更新中央生效顏色、方向環與文字
       const cColor = gameState.currentColor || 'red';
       const dot = document.getElementById('currentColorDot');
       dot.className = `w-4 h-4 rounded-full ring-2 ring-white shadow ${COLOR_DOT_CLASSES[cColor] || 'bg-red-500'}`;
@@ -1648,7 +2044,6 @@
         ? `<i class="fa-solid fa-arrow-rotate-right"></i>順時針`
         : `<i class="fa-solid fa-arrow-rotate-left"></i>逆時針`;
 
-      // 2. 更新抽牌堆與棄牌堆頂牌
       document.getElementById('drawPileCount').textContent = `牌庫 ${gameState.deck.length} 張`;
       const discardContainer = document.getElementById('discardPileContainer');
       discardContainer.innerHTML = '';
@@ -1660,10 +2055,21 @@
         discardContainer.appendChild(topEl);
       }
 
-      // 更新最新紀錄
       document.getElementById('actionLogBar').textContent = gameState.actionLog || '';
 
-      // 3. 計算相對座位順序（將自己永遠排在下方，其餘依順時針排左、上、右）
+      // 更新出牌紀錄側欄
+      const historyContainer = document.getElementById('historyListContainer');
+      if (historyContainer) {
+        const logs = Array.isArray(gameState.historyLogs) && gameState.historyLogs.length > 0
+          ? gameState.historyLogs
+          : (gameState.actionLog ? [gameState.actionLog] : []);
+        historyContainer.innerHTML = logs.map((item, idx) => `
+          <div class="p-2 rounded-xl ${idx === 0 ? 'bg-emerald-500/20 border border-emerald-400/40 text-white font-bold' : 'bg-slate-800/70 text-slate-300'}">
+            ${escapeHtml(item)}
+          </div>
+        `).join('');
+      }
+
       const players = gameState.players;
       let myIdx = getMyPlayerIndex();
       if (myIdx === -1) myIdx = 0;
@@ -1692,7 +2098,6 @@
         seatRight.appendChild(buildOpponentSeatCard(relativeOpponents[2]));
       }
 
-      // 4. 渲染當前輪到誰的狀態與抽牌提示
       const isMyTurn = gameState.status === 'playing' && gameState.turnIndex === myIdx;
       const activePlayer = players[gameState.turnIndex];
       const turnStatus = document.getElementById('turnStatusText');
@@ -1709,7 +2114,6 @@
 
       document.getElementById('drawPileHighlight').classList.toggle('hidden', !(isMyTurn && !gameState.drawnCardId));
 
-      // 5. 渲染剛抽到可出牌時的「立即打出 / 保留」按鈕列
       const choiceBox = document.getElementById('drawnPlayChoiceBox');
       if (isMyTurn && gameState.drawnCardId) {
         choiceBox.classList.remove('hidden');
@@ -1719,7 +2123,6 @@
         choiceBox.classList.remove('flex');
       }
 
-      // 6. 渲染「喊 UNO！」與「抓包！」按鈕
       const me = players[myIdx];
       const btnUno = document.getElementById('btnShoutUno');
       const canPreArmUno = isMyTurn && me.hand.length === 2 && !preUnoArmed && me.hand.some(c => canPlayCard(c, topCard, cColor));
@@ -1742,7 +2145,6 @@
         });
       }
 
-      // 7. 渲染玩家自己的資訊列與手牌扇形列表
       const myBadge = document.getElementById('myPlayerBadge');
       myBadge.className = `flex items-center gap-3 px-4 py-1.5 rounded-2xl border mb-1.5 shadow-lg transition-all ${
         isMyTurn
@@ -1757,7 +2159,6 @@
       const handContainer = document.getElementById('myHandContainer');
       handContainer.innerHTML = '';
 
-      // 依手牌張數自動計算重疊間距，讓多張牌也能流暢檢視與點擊
       const handLen = me.hand.length;
       const overlapClass = handLen > 12 ? '-ml-9 md:-ml-10' : handLen > 7 ? '-ml-6 md:-ml-7' : '-ml-2 md:-ml-3';
 
@@ -1784,7 +2185,6 @@
         handContainer.appendChild(cardEl);
       });
 
-      // 8. 若牌局已分出勝負，顯示歡樂積分結算彈窗
       if (gameState.status === 'finished') {
         renderGameOverModal();
       } else {
@@ -1792,7 +2192,6 @@
       }
     }
 
-    // 建立對手座位資訊與迷你牌背顯示元件
     function buildOpponentSeatCard({ player, absIndex }) {
       const isTurn = gameState.status === 'playing' && gameState.turnIndex === absIndex;
       const wrapper = document.createElement('div');
@@ -1809,7 +2208,6 @@
         ? `<span class="bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">剩1張!</span>`
         : '';
 
-      // 顯示最多 5 張迷你牌背視覺化手牌厚度
       const previewCount = Math.min(player.hand.length, 5);
       let miniCardsHtml = '';
       for (let i = 0; i < previewCount; i++) {
@@ -1830,7 +2228,6 @@
       return wrapper;
     }
 
-    // 渲染勝利與各家剩餘手牌積分明細彈窗
     function renderGameOverModal() {
       const modal = document.getElementById('modalGameOver');
       modal.classList.remove('hidden');
@@ -1909,20 +2306,20 @@
     }
 
     /* =========================================================================
-     * 9. 單人模式與多人線上模式（建立房間、代碼加入、快速配對、斷線/離開接管）
+     * 10. 開房、加入房間與快速配對實作（保證 100% 開房成功絕不卡死！）
      * ========================================================================= */
     function syncPlayerNameFromInput() {
       const val = document.getElementById('inputPlayerName').value.trim();
       if (val) {
         myPlayerName = val.slice(0, 14);
+        safeStorage.set('uno_player_name', myPlayerName);
       }
-      saveUserProfile({ playerName: myPlayerName });
     }
 
-    // 啟動「單人 vs 電腦」對局
     function startSinglePlayerGame() {
       syncPlayerNameFromInput();
       sfx.init();
+      cleanupAllTransports();
 
       const players = [{ id: 'local_human', name: myPlayerName, isAI: false }];
       const shuffledAiNames = shuffleArray(AI_NAMES);
@@ -1941,7 +2338,6 @@
       scheduleAiActionsIfNeeded();
     }
 
-    // 產生隨機 6 碼大寫英數房間號（排除易混淆字元）
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -1951,230 +2347,638 @@
       return code;
     }
 
-    // 建立多人線上房間
-    async function createMultiplayerRoom(isPublic = true) {
-      syncPlayerNameFromInput();
-      sfx.init();
-      if (!currentUser || !db) {
-        showToast('正在初始化連線服務，請稍候 1 秒再試', 'warn');
-        return;
-      }
+    // 開啟本機多視窗 BroadcastChannel 同步（第三層永遠並行啟用保底！）
+    function setupBroadcastChannelsForRoom(code, role) {
+      try {
+        if (typeof BroadcastChannel === 'undefined') return;
 
-      const code = generateRoomCode();
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', code);
+        if (roomBroadcastChannel) roomBroadcastChannel.close();
+        roomBroadcastChannel = new BroadcastChannel(`uno_hk_room_${code}`);
 
-      const initialRoom = {
-        roomCode: code,
-        mode: 'multi',
-        status: 'waiting',
-        hostId: myUserId,
-        maxPlayers: 4,
-        isPublic: !!isPublic,
-        fillAI: true,
-        players: [
-          {
-            id: myUserId,
-            name: myPlayerName,
-            isAI: false,
-            isReady: true,
-            hand: [],
-            saidUno: false
+        roomBroadcastChannel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || msg.roomCode !== code) return;
+
+          if (role === 'host') {
+            if (msg.type === 'DISCOVER_ROOM') {
+              roomBroadcastChannel.postMessage({
+                type: 'ROOM_STATE_SYNC',
+                roomCode: code,
+                state: gameState
+              });
+            } else if (msg.type === 'JOIN_REQUEST' || msg.type === 'CLIENT_ACTION') {
+              hostProcessClientPacket(msg, null);
+            }
+          } else if (role === 'client') {
+            if (msg.type === 'ROOM_STATE_SYNC' && msg.state) {
+              onRoomStateReceived(msg.state);
+            } else if (msg.type === 'ROOM_CLOSED') {
+              showToast('房主已解散房間', 'info');
+              cleanupAllTransports();
+              switchScreen('menu');
+            }
           }
-        ],
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      };
+        };
 
-      try {
-        await setDoc(roomRef, initialRoom);
-        await saveUserProfile({ activeRoomCode: code });
-        subscribeToRoom(code);
-        showToast(`已建立房間 ${code}！`, 'success');
-      } catch (err) {
-        console.error('建立房間錯誤:', err);
-        showToast('建立房間失敗，請檢查網路狀態', 'error');
-      }
-    }
-
-    // 輸入房間代碼加入
-    async function joinMultiplayerRoom(rawCode) {
-      syncPlayerNameFromInput();
-      sfx.init();
-      if (!currentUser || !db) {
-        showToast('正在初始化連線服務，請稍候再試', 'warn');
-        return;
-      }
-
-      const code = (rawCode || '').trim().toUpperCase();
-      if (code.length < 4) {
-        showToast('請輸入有效的房間代碼！', 'warn');
-        return;
-      }
-
-      try {
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', code);
-        const snap = await getDoc(roomRef);
-        if (!snap.exists()) {
-          showToast(`找不到房間代碼「${code}」`, 'error');
-          return;
-        }
-
-        const rData = snap.data();
-        const existingIdx = (rData.players || []).findIndex(p => p.id === myUserId);
-
-        if (existingIdx !== -1) {
-          // 斷線重連回到自己原本的座位（若原本被轉成 AI 接管，恢復為真人控制！）
-          const updatedPlayers = [...rData.players];
-          updatedPlayers[existingIdx] = {
-            ...updatedPlayers[existingIdx],
-            name: myPlayerName,
-            isAI: false
-          };
-          await updateDoc(roomRef, { players: updatedPlayers, updatedAt: Date.now() });
-          await saveUserProfile({ activeRoomCode: code });
-          subscribeToRoom(code);
-          showToast('已成功重連回到牌局座位！', 'success');
-          return;
-        }
-
-        if (rData.status !== 'waiting') {
-          showToast('該房間對局已經開始囉！', 'warn');
-          return;
-        }
-
-        if (rData.players.length >= (rData.maxPlayers || 4)) {
-          showToast('該房間人數已滿！', 'warn');
-          return;
-        }
-
-        const updatedPlayers = [
-          ...rData.players,
-          {
-            id: myUserId,
-            name: myPlayerName,
-            isAI: false,
-            isReady: true,
-            hand: [],
-            saidUno: false
-          }
-        ];
-
-        await updateDoc(roomRef, { players: updatedPlayers, updatedAt: Date.now() });
-        await saveUserProfile({ activeRoomCode: code });
-        subscribeToRoom(code);
-        showToast(`成功加入房間 ${code}！`, 'success');
-      } catch (err) {
-        console.error('加入房間錯誤:', err);
-        showToast('加入房間失敗，請稍後再試', 'error');
-      }
-    }
-
-    // 快速配對：遵守 RULE 2，使用單純 collection() 抓取後在 JS 記憶體篩選公開等待房間
-    async function handleQuickMatch() {
-      syncPlayerNameFromInput();
-      sfx.init();
-      if (!currentUser || !db) {
-        showToast('連線服務準備中，請稍候再試', 'warn');
-        return;
-      }
-
-      try {
-        showToast('正在搜尋公開等待中的房間...', 'info');
-        const roomsCol = collection(db, 'artifacts', appId, 'public', 'data', 'uno_rooms');
-        const snap = await getDocs(roomsCol);
-
-        const now = Date.now();
-        const availableRooms = [];
-        snap.forEach(docSnap => {
-          const d = docSnap.data();
-          // 篩選公開、等待中、未滿員且最近 30 分鐘內活躍的房間
+        // 公開配對廣播頻道（讓同電腦不同分頁的「快速配對」瞬間找到公開房！）
+        if (publicLobbyChannel) publicLobbyChannel.close();
+        publicLobbyChannel = new BroadcastChannel('uno_hk_public_lobby_2026');
+        publicLobbyChannel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg) return;
           if (
-            d &&
-            d.status === 'waiting' &&
-            d.isPublic &&
-            Array.isArray(d.players) &&
-            d.players.length > 0 &&
-            d.players.length < (d.maxPlayers || 4) &&
-            (now - (d.updatedAt || 0) < 30 * 60 * 1000)
+            role === 'host' &&
+            msg.type === 'FIND_PUBLIC_ROOM' &&
+            gameState &&
+            gameState.status === 'waiting' &&
+            gameState.isPublic &&
+            gameState.players.length < (gameState.maxPlayers || 4)
           ) {
-            availableRooms.push(d);
+            publicLobbyChannel.postMessage({
+              type: 'PUBLIC_ROOM_AVAILABLE',
+              roomCode: code
+            });
+          }
+        };
+      } catch (e) {}
+    }
+
+    // 房主啟動 PeerJS Host（非阻塞式升級：房間已先秒開，P2P 背景連線成功即亮綠燈，遇到重複 ID 自動換號重連）
+    function startPeerJsHostInBackground(code, registerPublicBeacon = false) {
+      if (typeof window.Peer === 'undefined') {
+        updateLobbyTransportUI('🟡 本機多視窗同步就緒（可開新分頁輸入房號測試）', 'amber');
+        return;
+      }
+
+      updateLobbyTransportUI('🔵 正在啟動跨網 P2P 直連通道...', 'sky');
+
+      try {
+        const peer = new window.Peer(`${PEER_PREFIX}${code}`, {
+          config: { iceServers: ICE_SERVERS }
+        });
+        peerInstance = peer;
+
+        const fallbackTimer = setTimeout(() => {
+          if (peerInstance === peer && !peer.open) {
+            updateLobbyTransportUI('🟡 本機多視窗同步就緒（開新分頁輸入同房號即可對戰）', 'amber');
+          }
+        }, 4000);
+
+        peer.on('open', () => {
+          clearTimeout(fallbackTimer);
+          if (activeRoomCode !== code) return;
+          updateLobbyTransportUI('🟢 跨網 P2P 直連已就緒（支援跨手機／電腦連線）', 'emerald');
+
+          // 若房主開啟公開快速配對，額外嘗試搶佔公開信標 Peer ID 轉發房號給跨網快速配對玩家
+          if (registerPublicBeacon) {
+            setupPublicMatchBeacon(code);
           }
         });
 
-        availableRooms.sort((a, b) => (b.players.length - a.players.length) || (b.updatedAt - a.updatedAt));
+        peer.on('connection', (conn) => {
+          conn.on('data', (data) => {
+            hostProcessClientPacket(data, conn);
+          });
+          conn.on('close', () => {
+            const meta = hostClientConns.get(conn.peer);
+            if (meta && meta.playerId) {
+              hostClientConns.delete(conn.peer);
+              handleRemotePlayerDisconnectOnHost(meta.playerId);
+            }
+          });
+          conn.on('error', () => {});
+        });
 
-        if (availableRooms.length > 0) {
-          await joinMultiplayerRoom(availableRooms[0].roomCode);
-        } else {
-          showToast('目前無等待中房間，已自動為您建立公開房間！', 'info');
-          await createMultiplayerRoom(true);
-        }
-      } catch (err) {
-        console.error('快速配對錯誤:', err);
-        showToast('快速配對發生問題，請稍後再試', 'error');
+        peer.on('error', (err) => {
+          clearTimeout(fallbackTimer);
+          if (err && err.type === 'unavailable-id' && gameState && gameState.players.length <= 1) {
+            // 房號巧合撞號，自動換新 6 碼重試
+            const newCode = generateRoomCode();
+            activeRoomCode = newCode;
+            gameState.roomCode = newCode;
+            safeStorage.set('uno_active_room', newCode);
+            safeUpdateUrlRoomParam(newCode);
+            setupBroadcastChannelsForRoom(newCode, 'host');
+            renderLobbyScreen(gameState);
+            try { peer.destroy(); } catch (e) {}
+            startPeerJsHostInBackground(newCode, registerPublicBeacon);
+            return;
+          }
+          updateLobbyTransportUI('🟡 本機多視窗同步就緒（開新分頁輸入同房號即可對戰）', 'amber');
+        });
+      } catch (e) {
+        updateLobbyTransportUI('🟡 本機多視窗同步就緒（開新分頁輸入同房號即可對戰）', 'amber');
       }
     }
 
-    // 訂閱房間即時快照（包含完整的錯誤回呼 RULE 要求）
-    function subscribeToRoom(code) {
-      if (roomUnsubscribe) {
-        roomUnsubscribe();
-        roomUnsubscribe = null;
-      }
-      activeRoomCode = code;
-      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', code);
+    // 公開配對信標：跨網玩家按「快速配對」時可向 PUBLIC1 詢問當前公開等待中的 6 碼房號
+    function setupPublicMatchBeacon(hostRoomCode) {
+      if (typeof window.Peer === 'undefined') return;
+      try {
+        if (publicBeaconPeer) {
+          publicBeaconPeer.destroy();
+          publicBeaconPeer = null;
+        }
+        const beacon = new window.Peer(`${PEER_PREFIX}${PUBLIC_MATCH_CODE}`, {
+          config: { iceServers: ICE_SERVERS }
+        });
+        publicBeaconPeer = beacon;
 
-      roomUnsubscribe = onSnapshot(
+        beacon.on('connection', (conn) => {
+          conn.on('open', () => {
+            if (
+              gameState &&
+              gameState.status === 'waiting' &&
+              gameState.isPublic &&
+              gameState.players.length < (gameState.maxPlayers || 4)
+            ) {
+              conn.send({ type: 'REDIRECT_PUBLIC_ROOM', roomCode: hostRoomCode });
+            } else {
+              conn.send({ type: 'NO_VACANCY' });
+            }
+            setTimeout(() => { try { conn.close(); } catch (e) {} }, 600);
+          });
+        });
+
+        beacon.on('error', () => {
+          // 若已有其他公開房佔用 PUBLIC1 信標，靜默釋放即可
+          try { beacon.destroy(); } catch (e) {}
+          if (publicBeaconPeer === beacon) publicBeaconPeer = null;
+        });
+      } catch (e) {}
+    }
+
+    // 建立多人線上房間（100% 保證成功：優先檢查雲端 3.5 秒，否則立即秒開 P2P + 本機雙模房間！）
+    async function createMultiplayerRoom(isPublic = true, restoredState = null) {
+      if (isBusyConnecting) return;
+      isBusyConnecting = true;
+      syncPlayerNameFromInput();
+      sfx.init();
+      cleanupAllTransports();
+
+      try {
+        const code = restoredState ? restoredState.roomCode : generateRoomCode();
+        const initialRoom = restoredState || {
+          roomCode: code,
+          mode: 'multi',
+          status: 'waiting',
+          hostId: myUserId,
+          maxPlayers: 4,
+          isPublic: !!isPublic,
+          fillAI: true,
+          players: [
+            {
+              id: myUserId,
+              name: myPlayerName,
+              isAI: false,
+              isReady: true,
+              hand: [],
+              saidUno: false
+            }
+          ],
+          historyLogs: [],
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+
+        // 第一層：若環境具備有效 Firebase 連線，嘗試寫入雲端（限時 3.5 秒，失敗立即無縫轉入 P2P）
+        if (firebaseReady && fb && !restoredState) {
+          try {
+            const roomRef = fb.doc(fb.db, 'artifacts', appId, 'public', 'data', 'uno_rooms', code);
+            await withTimeout(fb.setDoc(roomRef, initialRoom), 3500, 'fb_create_timeout');
+            activeTransport = 'firebase';
+            transportRole = 'firebase';
+            activeRoomCode = code;
+            safeStorage.set('uno_active_room', code);
+            safeUpdateUrlRoomParam(code);
+            updateLobbyTransportUI('🟢 雲端同步已連線', 'emerald');
+            subscribeToFirebaseRoom(code);
+            showToast(`已成功建立雲端房間 ${code}！`, 'success');
+            return;
+          } catch (fbErr) {
+            console.warn('雲端建房超時或受限，自動切換至 P2P + 本機直連建房:', fbErr.message);
+            firebaseReady = false;
+          }
+        }
+
+        // 第二層 + 第三層：立即在本地建立權威房間（0 延遲進入大廳！），同步啟動 BroadcastChannel 與 PeerJS P2P
+        activeTransport = 'p2p';
+        transportRole = 'host';
+        activeRoomCode = code;
+        gameState = initialRoom;
+
+        safeStorage.set('uno_active_room', code);
+        safeStorage.set('uno_saved_host_state', JSON.stringify(initialRoom));
+        safeUpdateUrlRoomParam(code);
+
+        setupBroadcastChannelsForRoom(code, 'host');
+        onRoomStateReceived(initialRoom);
+        startPeerJsHostInBackground(code, !!initialRoom.isPublic);
+
+        showToast(`房間 ${code} 建立成功！`, 'success');
+      } finally {
+        isBusyConnecting = false;
+      }
+    }
+
+    // 加入指定 6 碼房間（依序／並行嘗試 Firebase -> 本機 BroadcastChannel 300ms 秒連 -> PeerJS WebRTC 跨網連線）
+    async function joinMultiplayerRoom(rawCode) {
+      if (isBusyConnecting) return;
+      syncPlayerNameFromInput();
+      sfx.init();
+
+      const code = (rawCode || '').trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('請輸入有效的 6 碼房間代碼！', 'warn');
+        return;
+      }
+
+      isBusyConnecting = true;
+      cleanupAllTransports();
+      showToast(`正在連線至房間 ${code}...`, 'info');
+
+      try {
+        // 1. 若 Firebase 可用，先檢查雲端是否有此房間（限時 3 秒）
+        if (firebaseReady && fb) {
+          try {
+            const roomRef = fb.doc(fb.db, 'artifacts', appId, 'public', 'data', 'uno_rooms', code);
+            const snap = await withTimeout(fb.getDoc(roomRef), 3000, 'fb_join_timeout');
+            if (snap.exists()) {
+              const rData = snap.data();
+              const existingIdx = (rData.players || []).findIndex(p => p.id === myUserId);
+
+              if (existingIdx !== -1) {
+                const updatedPlayers = [...rData.players];
+                updatedPlayers[existingIdx] = { ...updatedPlayers[existingIdx], name: myPlayerName, isAI: false };
+                await fb.updateDoc(roomRef, { players: updatedPlayers, updatedAt: Date.now() });
+                activeTransport = 'firebase';
+                transportRole = 'firebase';
+                updateLobbyTransportUI('🟢 雲端同步已連線', 'emerald');
+                subscribeToFirebaseRoom(code);
+                showToast('已重連回到原座位！', 'success');
+                return;
+              }
+
+              if (rData.status !== 'waiting') {
+                showToast('該房間對局已經開始囉！', 'warn');
+                return;
+              }
+              let updatedPlayers = [...(rData.players || [])];
+              if (updatedPlayers.length >= (rData.maxPlayers || 4)) {
+                const botIdx = updatedPlayers.findIndex(p => p.isAI);
+                if (botIdx !== -1) {
+                  updatedPlayers.splice(botIdx, 1);
+                } else {
+                  showToast('該房間人數已滿！', 'warn');
+                  return;
+                }
+              }
+              updatedPlayers.push({
+                id: myUserId,
+                name: myPlayerName,
+                isAI: false,
+                isReady: true,
+                hand: [],
+                saidUno: false
+              });
+              await fb.updateDoc(roomRef, { players: updatedPlayers, updatedAt: Date.now() });
+              activeTransport = 'firebase';
+              transportRole = 'firebase';
+              updateLobbyTransportUI('🟢 雲端同步已連線', 'emerald');
+              subscribeToFirebaseRoom(code);
+              showToast(`成功加入房間 ${code}！`, 'success');
+              return;
+            }
+          } catch (e) {
+            console.warn('Firebase 查房略過，改用 P2P/本機通道搜尋:', e.message);
+          }
+        }
+
+        // 2. 嘗試本機多視窗 BroadcastChannel 極速連線（350ms 內同電腦另一分頁秒進！）
+        const joinedViaLocalBC = await tryJoinViaBroadcastChannel(code, 400);
+        if (joinedViaLocalBC) {
+          safeStorage.set('uno_active_room', code);
+          safeUpdateUrlRoomParam(code);
+          updateLobbyTransportUI('🟡 本機多視窗即時連線中', 'amber');
+          showToast(`成功加入房間 ${code}！`, 'success');
+          return;
+        }
+
+        // 3. 嘗試透過 PeerJS WebRTC 跨裝置連線至房主 `uno-hk-2026-${code}`（限時 4.5 秒）
+        const joinedViaPeer = await tryJoinViaPeerJS(code, 4500);
+        if (joinedViaPeer) {
+          safeStorage.set('uno_active_room', code);
+          safeUpdateUrlRoomParam(code);
+          updateLobbyTransportUI('🟢 跨網 P2P 直連已連線', 'emerald');
+          showToast(`成功連線加入房間 ${code}！`, 'success');
+          return;
+        }
+
+        showToast(`找不到房間「${code}」或房主已離線，請確認代碼是否正確`, 'error');
+      } finally {
+        isBusyConnecting = false;
+      }
+    }
+
+    function tryJoinViaBroadcastChannel(code, timeoutMs = 400) {
+      return new Promise((resolve) => {
+        if (typeof BroadcastChannel === 'undefined') {
+          resolve(false);
+          return;
+        }
+        let settled = false;
+        const ch = new BroadcastChannel(`uno_hk_room_${code}`);
+
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            try { ch.close(); } catch (e) {}
+            resolve(false);
+          }
+        }, timeoutMs);
+
+        ch.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || msg.roomCode !== code) return;
+
+          if (msg.type === 'JOIN_REJECTED' && msg.targetId === myUserId) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              showToast(msg.reason || '無法加入該房間', 'warn');
+              try { ch.close(); } catch (e) {}
+              resolve(false);
+            }
+            return;
+          }
+
+          if (msg.type === 'ROOM_STATE_SYNC' && msg.state) {
+            const amIn = (msg.state.players || []).some(p => p.id === myUserId);
+            if (amIn && !settled) {
+              settled = true;
+              clearTimeout(timer);
+              activeTransport = 'p2p';
+              transportRole = 'client';
+              activeRoomCode = code;
+              roomBroadcastChannel = ch;
+              setupBroadcastChannelsForRoom(code, 'client');
+              onRoomStateReceived(msg.state);
+              resolve(true);
+            }
+          }
+        };
+
+        ch.postMessage({
+          type: 'JOIN_REQUEST',
+          roomCode: code,
+          senderId: myUserId,
+          senderName: myPlayerName
+        });
+      });
+    }
+
+    function tryJoinViaPeerJS(code, timeoutMs = 4500) {
+      return new Promise((resolve) => {
+        if (typeof window.Peer === 'undefined') {
+          resolve(false);
+          return;
+        }
+
+        let settled = false;
+        let tempPeer = null;
+
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (!ok && tempPeer) {
+            try { tempPeer.destroy(); } catch (e) {}
+          }
+          resolve(ok);
+        };
+
+        const timer = setTimeout(() => finish(false), timeoutMs);
+
+        try {
+          tempPeer = new window.Peer({ config: { iceServers: ICE_SERVERS } });
+
+          tempPeer.on('open', () => {
+            const conn = tempPeer.connect(`${PEER_PREFIX}${code}`, { reliable: true });
+
+            conn.on('open', () => {
+              conn.send({
+                type: 'JOIN_REQUEST',
+                roomCode: code,
+                senderId: myUserId,
+                senderName: myPlayerName
+              });
+            });
+
+            conn.on('data', (msg) => {
+              if (!msg) return;
+              if (msg.type === 'JOIN_REJECTED' && msg.targetId === myUserId) {
+                showToast(msg.reason || '無法加入該房間', 'warn');
+                finish(false);
+                return;
+              }
+              if (msg.type === 'ROOM_STATE_SYNC' && msg.state) {
+                if (!settled) {
+                  peerInstance = tempPeer;
+                  clientToHostConn = conn;
+                  activeTransport = 'p2p';
+                  transportRole = 'client';
+                  activeRoomCode = code;
+                  setupBroadcastChannelsForRoom(code, 'client');
+                  onRoomStateReceived(msg.state);
+                  finish(true);
+                } else {
+                  onRoomStateReceived(msg.state);
+                }
+              } else if (msg.type === 'ROOM_CLOSED') {
+                showToast('房主已解散房間', 'info');
+                cleanupAllTransports();
+                switchScreen('menu');
+              }
+            });
+
+            conn.on('close', () => {
+              if (settled && activeRoomCode === code && transportRole === 'client') {
+                showToast('與房主的連線已中斷', 'warn');
+                cleanupAllTransports();
+                switchScreen('menu');
+              } else {
+                finish(false);
+              }
+            });
+
+            conn.on('error', () => finish(false));
+          });
+
+          tempPeer.on('error', () => finish(false));
+        } catch (e) {
+          finish(false);
+        }
+      });
+    }
+
+    // 快速配對（支援雲端查詢 -> 本機公開頻道秒搜 -> 跨網 PUBLIC1 信標探測 -> 無人等待時自動開公開房！）
+    async function handleQuickMatch() {
+      if (isBusyConnecting) return;
+      syncPlayerNameFromInput();
+      sfx.init();
+      showToast('正在搜尋等待中的公開房間...', 'info');
+
+      // 1. 若 Firebase 可用，先搜雲端公開房
+      if (firebaseReady && fb) {
+        try {
+          const roomsCol = fb.collection(fb.db, 'artifacts', appId, 'public', 'data', 'uno_rooms');
+          const snap = await withTimeout(fb.getDocs(roomsCol), 3000, 'fb_qm_timeout');
+          const now = Date.now();
+          const available = [];
+          snap.forEach(docSnap => {
+            const d = docSnap.data();
+            if (
+              d &&
+              d.status === 'waiting' &&
+              d.isPublic &&
+              Array.isArray(d.players) &&
+              d.players.length > 0 &&
+              d.players.length < (d.maxPlayers || 4) &&
+              (now - (d.updatedAt || 0) < 30 * 60 * 1000)
+            ) {
+              available.push(d);
+            }
+          });
+          available.sort((a, b) => (b.players.length - a.players.length) || (b.updatedAt - a.updatedAt));
+          if (available.length > 0) {
+            await joinMultiplayerRoom(available[0].roomCode);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 2. 探測本機其他分頁是否有公開房等待中（350ms）
+      const localPublicCode = await discoverLocalPublicRoom(350);
+      if (localPublicCode) {
+        await joinMultiplayerRoom(localPublicCode);
+        return;
+      }
+
+      // 3. 探測 PeerJS 跨網公開配對信標 `uno-hk-2026-PUBLIC1`（2.2 秒）
+      const remotePublicCode = await discoverPeerPublicRoom(2200);
+      if (remotePublicCode) {
+        await joinMultiplayerRoom(remotePublicCode);
+        return;
+      }
+
+      // 4. 目前無公開等待房，自動建立一間新的公開配對房！
+      showToast('目前無空位房間，已自動為您建立公開配對房！', 'success');
+      await createMultiplayerRoom(true);
+    }
+
+    function discoverLocalPublicRoom(timeoutMs = 350) {
+      return new Promise((resolve) => {
+        if (typeof BroadcastChannel === 'undefined') {
+          resolve(null);
+          return;
+        }
+        let done = false;
+        const ch = new BroadcastChannel('uno_hk_public_lobby_2026');
+        const timer = setTimeout(() => {
+          if (!done) {
+            done = true;
+            try { ch.close(); } catch (e) {}
+            resolve(null);
+          }
+        }, timeoutMs);
+
+        ch.onmessage = (ev) => {
+          if (!done && ev.data && ev.data.type === 'PUBLIC_ROOM_AVAILABLE' && ev.data.roomCode) {
+            done = true;
+            clearTimeout(timer);
+            try { ch.close(); } catch (e) {}
+            resolve(ev.data.roomCode);
+          }
+        };
+        ch.postMessage({ type: 'FIND_PUBLIC_ROOM' });
+      });
+    }
+
+    function discoverPeerPublicRoom(timeoutMs = 2200) {
+      return new Promise((resolve) => {
+        if (typeof window.Peer === 'undefined') {
+          resolve(null);
+          return;
+        }
+        let done = false;
+        let probePeer = null;
+        const finish = (code) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (probePeer) {
+            try { probePeer.destroy(); } catch (e) {}
+          }
+          resolve(code);
+        };
+        const timer = setTimeout(() => finish(null), timeoutMs);
+
+        try {
+          probePeer = new window.Peer({ config: { iceServers: ICE_SERVERS } });
+          probePeer.on('open', () => {
+            const conn = probePeer.connect(`${PEER_PREFIX}${PUBLIC_MATCH_CODE}`, { reliable: true });
+            conn.on('data', (msg) => {
+              if (msg && msg.type === 'REDIRECT_PUBLIC_ROOM' && msg.roomCode) {
+                finish(msg.roomCode);
+              } else {
+                finish(null);
+              }
+            });
+            conn.on('error', () => finish(null));
+          });
+          probePeer.on('error', () => finish(null));
+        } catch (e) {
+          finish(null);
+        }
+      });
+    }
+
+    function subscribeToFirebaseRoom(code) {
+      if (!fb) return;
+      activeRoomCode = code;
+      safeStorage.set('uno_active_room', code);
+      safeUpdateUrlRoomParam(code);
+
+      const roomRef = fb.doc(fb.db, 'artifacts', appId, 'public', 'data', 'uno_rooms', code);
+      roomUnsubscribe = fb.onSnapshot(
         roomRef,
         (snap) => {
           if (!snap.exists()) {
             showToast('房間已解散', 'info');
-            cleanupRoomSubscription();
+            cleanupAllTransports();
             switchScreen('menu');
             return;
           }
-          const data = snap.data();
-          gameState = data;
-
-          if (data.status === 'waiting') {
-            document.getElementById('modalGameOver').classList.add('hidden');
-            switchScreen('lobby');
-            renderLobbyScreen(data);
-          } else if (data.status === 'playing' || data.status === 'finished') {
-            switchScreen('multi');
-            renderGameTable();
-            scheduleAiActionsIfNeeded();
-          }
+          onRoomStateReceived(snap.data());
         },
         (err) => {
-          console.error('房間即時監聽錯誤:', err);
-          showToast('房間連線中斷，請重新加入', 'error');
+          console.error('房間監聽錯誤:', err);
+          showToast('雲端房間連線中斷', 'error');
         }
       );
     }
 
-    function cleanupRoomSubscription() {
-      clearTimeout(aiTurnTimeout);
-      clearTimeout(aiCatchTimeout);
-      if (roomUnsubscribe) {
-        roomUnsubscribe();
-        roomUnsubscribe = null;
-      }
-      activeRoomCode = null;
-      gameState = null;
-      saveUserProfile({ activeRoomCode: '' });
-    }
-
-    // 渲染多人房間等待大廳
+    // 渲染多人房間等待大廳（含房主手動補 AI 與踢出按鈕）
     function renderLobbyScreen(room) {
       document.getElementById('lobbyRoomCode').textContent = room.roomCode;
+      updateLobbyTransportUI(p2pStatusBadge, p2pStatusBadge.includes('🟡') ? 'amber' : 'emerald');
+
       const isHost = room.hostId === myUserId;
       const maxP = room.maxPlayers || 4;
       const players = room.players || [];
 
       document.getElementById('lobbySeatCountText').textContent = `${players.length} / ${maxP} 人`;
 
-      // 房主設定面板權限控制
       const hostPanel = document.getElementById('hostSettingsPanel');
       hostPanel.classList.toggle('opacity-70', !isHost);
       document.querySelectorAll('.lobby-maxp-btn').forEach(btn => {
@@ -2189,12 +2993,13 @@
 
       const chkPublic = document.getElementById('chkPublicRoom');
       const chkFillAi = document.getElementById('chkFillAi');
+      const btnAddBot = document.getElementById('btnAddBotNow');
       chkPublic.checked = !!room.isPublic;
       chkPublic.disabled = !isHost;
       chkFillAi.checked = !!room.fillAI;
       chkFillAi.disabled = !isHost;
+      btnAddBot.classList.toggle('hidden', !isHost || players.length >= maxP);
 
-      // 渲染座位清單
       const listEl = document.getElementById('lobbyPlayersList');
       listEl.innerHTML = '';
 
@@ -2203,20 +3008,24 @@
         const card = document.createElement('div');
         if (p) {
           const isP_Host = p.id === room.hostId;
-          card.className = 'bg-slate-800/90 border border-slate-600 rounded-2xl p-3.5 flex items-center justify-between';
+          const canKick = isHost && !isP_Host;
+          card.className = 'bg-slate-800/90 border border-slate-600 rounded-2xl p-3.5 flex items-center justify-between gap-2';
           card.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-9 h-9 rounded-xl ${isP_Host ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'} flex items-center justify-center">
-                <i class="fa-solid ${isP_Host ? 'fa-crown' : 'fa-user'}"></i>
+              <div class="w-9 h-9 rounded-xl shrink-0 ${isP_Host ? 'bg-amber-500/20 text-amber-300' : p.isAI ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'} flex items-center justify-center">
+                <i class="fa-solid ${isP_Host ? 'fa-crown' : p.isAI ? 'fa-robot' : 'fa-user'}"></i>
               </div>
               <div class="min-w-0">
                 <div class="font-black text-sm text-white truncate">${escapeHtml(p.name)} ${p.id === myUserId ? '<span class="text-xs text-amber-300">(您)</span>' : ''}</div>
-                <div class="text-[11px] text-slate-400">${isP_Host ? '房主' : '玩家'}</div>
+                <div class="text-[11px] text-slate-400">${isP_Host ? '房主' : p.isAI ? 'AI 機器人' : '連線玩家'}</div>
               </div>
             </div>
-            <span class="text-xs font-black px-2.5 py-1 rounded-full ${p.isReady || isP_Host ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-700 text-slate-300'}">
-              ${p.isReady || isP_Host ? '已準備' : '準備中'}
-            </span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-black px-2.5 py-1 rounded-full ${p.isReady || isP_Host || p.isAI ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-700 text-slate-300'}">
+                ${p.isReady || isP_Host || p.isAI ? '已準備' : '準備中'}
+              </span>
+              ${canKick ? `<button data-kickid="${escapeHtml(p.id)}" class="btn-kick-seat w-7 h-7 rounded-lg bg-slate-700 hover:bg-red-600 text-slate-300 hover:text-white text-xs flex items-center justify-center transition" title="移除此座位"><i class="fa-solid fa-xmark"></i></button>` : ''}
+            </div>
           `;
         } else {
           card.className = 'bg-slate-900/50 border border-dashed border-slate-700 rounded-2xl p-3.5 flex items-center justify-between text-slate-400';
@@ -2225,14 +3034,23 @@
               <div class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center">
                 <i class="fa-solid ${room.fillAI ? 'fa-robot text-amber-400/70' : 'fa-hourglass-half'}"></i>
               </div>
-              <span class="text-xs font-bold">${room.fillAI ? '空位（開局自動補入 AI）' : '等待玩家加入...'}</span>
+              <span class="text-xs font-bold">${room.fillAI ? '空位（開局自動補入 AI）' : '等待玩家輸入房號加入...'}</span>
             </div>
           `;
         }
         listEl.appendChild(card);
       }
 
-      // 準備與開始按鈕狀態
+      // 綁定房主移除座位事件
+      listEl.querySelectorAll('.btn-kick-seat').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const targetId = btn.dataset.kickid;
+          if (!gameState || gameState.hostId !== myUserId) return;
+          const updatedPlayers = (gameState.players || []).filter(p => p.id !== targetId);
+          await updateLobbySettings({ players: updatedPlayers });
+        });
+      });
+
       const me = players.find(p => p.id === myUserId);
       const btnReady = document.getElementById('btnToggleReady');
       const btnStart = document.getElementById('btnHostStartMultiplayer');
@@ -2240,7 +3058,7 @@
       if (isHost) {
         btnReady.classList.add('hidden');
         btnStart.classList.remove('hidden');
-        const allHumansReady = players.every(p => p.id === room.hostId || p.isReady);
+        const allHumansReady = players.every(p => p.id === room.hostId || p.isAI || p.isReady);
         const enoughPlayers = players.length >= 2 || (players.length === 1 && room.fillAI);
         btnStart.disabled = !(allHumansReady && enoughPlayers);
         btnStart.classList.toggle('opacity-50', !(allHumansReady && enoughPlayers));
@@ -2257,7 +3075,24 @@
       }
     }
 
-    // 房主在等待大廳點擊「開始對局」
+    async function updateLobbySettings(partialUpdate) {
+      if (!gameState || !activeRoomCode) return;
+      if (activeTransport === 'p2p' && transportRole === 'host') {
+        const cloned = safeClone(gameState);
+        Object.assign(cloned, partialUpdate);
+        if (partialUpdate.isPublic === true && !publicBeaconPeer) {
+          setupPublicMatchBeacon(activeRoomCode);
+        } else if (partialUpdate.isPublic === false && publicBeaconPeer) {
+          try { publicBeaconPeer.destroy(); } catch (e) {}
+          publicBeaconPeer = null;
+        }
+        hostBroadcastState(cloned);
+      } else if (activeTransport === 'firebase' && fb) {
+        const roomRef = fb.doc(fb.db, 'artifacts', appId, 'public', 'data', 'uno_rooms', activeRoomCode);
+        await fb.updateDoc(roomRef, { ...partialUpdate, updatedAt: Date.now() });
+      }
+    }
+
     async function handleHostStartMatch() {
       if (!gameState || !activeRoomCode || gameState.hostId !== myUserId) return;
 
@@ -2265,12 +3100,13 @@
       const basePlayers = [...(gameState.players || [])];
 
       if (gameState.fillAI && basePlayers.length < maxP) {
-        const shuffledAiNames = shuffleArray(AI_NAMES);
+        const usedNames = new Set(basePlayers.map(p => p.name));
+        const availableAi = shuffleArray(AI_NAMES).filter(n => !usedNames.has(n));
         let aiIdx = 0;
         while (basePlayers.length < maxP) {
           basePlayers.push({
             id: `room_ai_${Date.now()}_${aiIdx}`,
-            name: shuffledAiNames[aiIdx % shuffledAiNames.length],
+            name: availableAi[aiIdx % availableAi.length] || `電腦AI ${aiIdx + 1}`,
             isAI: true
           });
           aiIdx++;
@@ -2278,7 +3114,7 @@
       }
 
       if (basePlayers.length < 2) {
-        showToast('至少需要 2 位玩家（或開啟補滿 AI）才能開局喔！', 'warn');
+        showToast('至少需要 2 位玩家（或勾選空位補滿 AI）才能開局喔！', 'warn');
         return;
       }
 
@@ -2294,7 +3130,6 @@
       await commitGameState(matchState);
     }
 
-    // 再玩一局（單機立即重開，多人由房主重置對局）
     async function handlePlayAgain() {
       if (!gameState) return;
       if (gameState.mode === 'single') {
@@ -2317,101 +3152,135 @@
       }
     }
 
-    // 玩家主動離開房間或對局中退出處理（轉由 AI 接管並移交房主權限，確保牌局絕不卡死）
     async function leaveCurrentSession() {
       if (!gameState) {
+        cleanupAllTransports();
         switchScreen('menu');
         return;
       }
 
       if (gameState.mode === 'single') {
-        clearTimeout(aiTurnTimeout);
-        clearTimeout(aiCatchTimeout);
+        cleanupAllTransports();
         gameState = null;
         document.getElementById('modalGameOver').classList.add('hidden');
         switchScreen('menu');
         return;
       }
 
-      // 多人模式離開處理
       const code = activeRoomCode;
-      const snapshotData = structuredClone(gameState);
-      cleanupRoomSubscription();
+      const modeTransport = activeTransport;
+      const role = transportRole;
+      const snapshotData = safeClone(gameState);
+
+      if (modeTransport === 'p2p') {
+        if (role === 'client') {
+          sendActionToHost({ action: 'LEAVE_ROOM' });
+        } else if (role === 'host') {
+          const closeMsg = { type: 'ROOM_CLOSED', roomCode: code };
+          hostClientConns.forEach(({ conn }) => {
+            if (conn && conn.open) {
+              try { conn.send(closeMsg); } catch (e) {}
+            }
+          });
+          if (roomBroadcastChannel) {
+            try { roomBroadcastChannel.postMessage(closeMsg); } catch (e) {}
+          }
+        }
+        cleanupAllTransports();
+        gameState = null;
+        document.getElementById('modalGameOver').classList.add('hidden');
+        switchScreen('menu');
+        return;
+      }
+
+      cleanupAllTransports();
+      gameState = null;
       document.getElementById('modalGameOver').classList.add('hidden');
       switchScreen('menu');
 
-      if (!code || !db || !currentUser) return;
-
-      try {
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', code);
-        if (snapshotData.status === 'waiting') {
-          const remaining = (snapshotData.players || []).filter(p => p.id !== myUserId);
-          if (remaining.length === 0) {
-            await deleteDoc(roomRef);
+      if (modeTransport === 'firebase' && code && fb) {
+        try {
+          const roomRef = fb.doc(fb.db, 'artifacts', appId, 'public', 'data', 'uno_rooms', code);
+          if (snapshotData.status === 'waiting') {
+            const remaining = (snapshotData.players || []).filter(p => p.id !== myUserId);
+            if (remaining.filter(p => !p.isAI).length === 0) {
+              await fb.deleteDoc(roomRef);
+            } else {
+              const nextHost = snapshotData.hostId === myUserId
+                ? remaining.find(p => !p.isAI).id
+                : snapshotData.hostId;
+              await fb.updateDoc(roomRef, { players: remaining, hostId: nextHost, updatedAt: Date.now() });
+            }
           } else {
-            const nextHost = snapshotData.hostId === myUserId ? remaining[0].id : snapshotData.hostId;
-            await updateDoc(roomRef, {
-              players: remaining,
-              hostId: nextHost,
-              updatedAt: Date.now()
-            });
+            const players = snapshotData.players || [];
+            const myIdx = players.findIndex(p => p.id === myUserId);
+            if (myIdx !== -1) {
+              players[myIdx].isAI = true;
+              players[myIdx].name = `${players[myIdx].name}(AI接管)`;
+            }
+            const remainingHumans = players.filter(p => !p.isAI);
+            if (remainingHumans.length === 0) {
+              await fb.deleteDoc(roomRef);
+            } else {
+              const nextHost = snapshotData.hostId === myUserId ? remainingHumans[0].id : snapshotData.hostId;
+              await fb.updateDoc(roomRef, {
+                players,
+                hostId: nextHost,
+                actionLog: `${myPlayerName} 離開了牌局，已由 AI 機器人自動接管座位`,
+                updatedAt: Date.now()
+              });
+            }
           }
-        } else {
-          // 對局進行中離開：將離開的玩家座位自動轉為 AI 機器人接管，若無任何真人留下則刪除房間
-          const players = snapshotData.players || [];
-          const myIdx = players.findIndex(p => p.id === myUserId);
-          if (myIdx !== -1) {
-            players[myIdx].isAI = true;
-            players[myIdx].name = `${players[myIdx].name}(AI接管)`;
-          }
-
-          const remainingHumans = players.filter(p => !p.isAI);
-          if (remainingHumans.length === 0) {
-            await deleteDoc(roomRef);
-          } else {
-            const nextHost = snapshotData.hostId === myUserId ? remainingHumans[0].id : snapshotData.hostId;
-            await updateDoc(roomRef, {
-              players,
-              hostId: nextHost,
-              actionLog: `${myPlayerName} 離開了牌局，已由 AI 機器人自動接管座位`,
-              updatedAt: Date.now()
-            });
-          }
-        }
-      } catch (e) {
-        console.error('離開房間清理錯誤:', e);
+        } catch (e) {}
       }
     }
 
-    // 剪貼簿複製輔助（相容 iframe 環境）
-    function copyTextSafe(text, successMsg) {
+    // 相容所有環境的安全剪貼簿複製（navigator.clipboard 失敗自動退回 textarea execCommand）
+    async function copyTextSafe(text, successMsg) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg, 'success');
+          return;
+        }
+      } catch (e) {}
+
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
       ta.style.opacity = '0';
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
       try {
         document.execCommand('copy');
         showToast(successMsg, 'success');
       } catch (e) {
-        showToast('複製失敗，請手動選取複製', 'warn');
+        showToast(`請手動記下代碼：${text}`, 'info');
       }
       ta.remove();
     }
 
     /* =========================================================================
-     * 10. 綁定所有 UI 事件監聽器與啟動程序
+     * 11. 綁定所有 UI 事件與啟動重連檢測
      * ========================================================================= */
     function bindAllEvents() {
-      // 隨機暱稱按鈕
       document.getElementById('btnRandomName').addEventListener('click', () => {
         sfx.cardDraw();
         initDefaultPlayerName();
-        syncPlayerNameFromInput();
       });
 
       document.getElementById('inputPlayerName').addEventListener('change', syncPlayerNameFromInput);
+
+      // 出牌紀錄抽屜開關
+      const historyDrawer = document.getElementById('historyDrawer');
+      document.getElementById('btnToggleHistory').addEventListener('click', () => {
+        historyDrawer.classList.toggle('hidden');
+      });
+      document.getElementById('btnCloseHistory').addEventListener('click', () => {
+        historyDrawer.classList.add('hidden');
+      });
 
       // 音效開關
       document.getElementById('btnSoundToggle').addEventListener('click', () => {
@@ -2441,7 +3310,6 @@
         });
       });
 
-      // 單人立即開局
       document.getElementById('btnStartSingle').addEventListener('click', startSinglePlayerGame);
 
       // 多人連線入口按鈕
@@ -2455,15 +3323,26 @@
         if (e.key === 'Enter') joinMultiplayerRoom(e.target.value);
       });
 
-      // 等待大廳設定與複製連結
+      // 複製代碼與智慧邀請複製（在本地 file:// 或 blob: 時直接複製 6 碼邀請訊息，不產生無效本地路徑！）
       document.getElementById('btnCopyCode').addEventListener('click', () => {
-        if (activeRoomCode) copyTextSafe(activeRoomCode, `已複製房間代碼：${activeRoomCode}`);
+        if (activeRoomCode) copyTextSafe(activeRoomCode, `已複製 6 碼房號：${activeRoomCode}`);
       });
       document.getElementById('btnCopyInviteLink').addEventListener('click', () => {
         if (!activeRoomCode) return;
-        const url = new URL(window.location.href);
-        url.searchParams.set('room', activeRoomCode);
-        copyTextSafe(url.toString(), '已複製專屬房間邀請連結！');
+        if (isRestrictedUrlEnv()) {
+          copyTextSafe(
+            activeRoomCode,
+            `已複製房號「${activeRoomCode}」！請傳給好友在首頁輸入此 6 碼加入`
+          );
+          return;
+        }
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('room', activeRoomCode);
+          copyTextSafe(url.toString(), '已複製專屬房間邀請連結！');
+        } catch (e) {
+          copyTextSafe(activeRoomCode, `已複製房號「${activeRoomCode}」！請請好友輸入代碼加入`);
+        }
       });
 
       document.querySelectorAll('.lobby-maxp-btn').forEach(btn => {
@@ -2471,33 +3350,53 @@
           if (!gameState || gameState.hostId !== myUserId || !activeRoomCode) return;
           const newMax = parseInt(btn.dataset.maxp, 10);
           if (newMax < gameState.players.length) {
-            showToast('人數上限不可小於目前已在房間內的玩家數', 'warn');
+            showToast('人數上限不可小於目前已入座的人數（可先移除 AI）', 'warn');
             return;
           }
-          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', activeRoomCode);
-          await updateDoc(roomRef, { maxPlayers: newMax, updatedAt: Date.now() });
+          await updateLobbySettings({ maxPlayers: newMax });
         });
       });
 
       document.getElementById('chkPublicRoom').addEventListener('change', async (e) => {
         if (!gameState || gameState.hostId !== myUserId || !activeRoomCode) return;
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', activeRoomCode);
-        await updateDoc(roomRef, { isPublic: e.target.checked, updatedAt: Date.now() });
+        await updateLobbySettings({ isPublic: e.target.checked });
       });
 
       document.getElementById('chkFillAi').addEventListener('change', async (e) => {
         if (!gameState || gameState.hostId !== myUserId || !activeRoomCode) return;
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', activeRoomCode);
-        await updateDoc(roomRef, { fillAI: e.target.checked, updatedAt: Date.now() });
+        await updateLobbySettings({ fillAI: e.target.checked });
+      });
+
+      // 房主手動補 1 位 AI 入座按鈕
+      document.getElementById('btnAddBotNow').addEventListener('click', async () => {
+        if (!gameState || gameState.hostId !== myUserId || !activeRoomCode) return;
+        const maxP = gameState.maxPlayers || 4;
+        const players = [...(gameState.players || [])];
+        if (players.length >= maxP) return;
+        const used = new Set(players.map(p => p.name));
+        const pickName = shuffleArray(AI_NAMES).find(n => !used.has(n)) || `電腦AI ${players.length}`;
+        players.push({
+          id: `lobby_ai_${Date.now()}_${Math.random().toString(36).slice(2,5)}`,
+          name: pickName,
+          isAI: true,
+          isReady: true,
+          hand: [],
+          saidUno: false
+        });
+        sfx.cardDraw();
+        await updateLobbySettings({ players });
       });
 
       document.getElementById('btnToggleReady').addEventListener('click', async () => {
         if (!gameState || !activeRoomCode) return;
+        if (activeTransport === 'p2p' && transportRole === 'client') {
+          sendActionToHost({ action: 'TOGGLE_READY' });
+          return;
+        }
         const updated = gameState.players.map(p =>
           p.id === myUserId ? { ...p, isReady: !p.isReady } : p
         );
-        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'uno_rooms', activeRoomCode);
-        await updateDoc(roomRef, { players: updated, updatedAt: Date.now() });
+        await updateLobbySettings({ players: updated });
       });
 
       document.getElementById('btnHostStartMultiplayer').addEventListener('click', handleHostStartMatch);
@@ -2509,12 +3408,10 @@
       document.getElementById('btnKeepDrawnCard').addEventListener('click', handleKeepDrawnCard);
       document.getElementById('btnShoutUno').addEventListener('click', handleShoutUnoClick);
 
-      // 萬用牌四色選擇按鈕
       document.querySelectorAll('.color-pick-btn').forEach(btn => {
         btn.addEventListener('click', () => handleWildColorChosen(btn.dataset.pickcolor));
       });
 
-      // 離開牌局確認對話框
       document.getElementById('btnLeaveGame').addEventListener('click', () => {
         openConfirmModal('確定要離開目前牌局嗎？', '單人對局將直接結束；多人線上對局離開後將自動交由 AI 機器人接管座位。', leaveCurrentSession);
       });
@@ -2526,16 +3423,58 @@
         if (typeof confirmCallback === 'function') confirmCallback();
       });
 
-      // 結算畫面按鈕
       document.getElementById('btnPlayAgain').addEventListener('click', handlePlayAgain);
       document.getElementById('btnBackToMenu').addEventListener('click', leaveCurrentSession);
     }
 
-    window.onload = () => {
-      initDefaultPlayerName();
+    async function bootstrapApp() {
+      if (myPlayerName) {
+        document.getElementById('inputPlayerName').value = myPlayerName;
+      } else {
+        initDefaultPlayerName();
+      }
       bindAllEvents();
-      initFirebaseSystem();
-    };
+
+      await tryInitFirebaseSafely();
+
+      // 1. 優先檢查網址列是否有 ?room=XXXXXX 自動帶入加入
+      const inviteCode = safeGetUrlRoomParam();
+      if (inviteCode && inviteCode.length >= 4) {
+        document.getElementById('inputRoomCode').value = inviteCode;
+        // 若此分頁本身就是剛重整頁面的房主，優先恢復房主狀態
+        const savedHostJson = safeStorage.get('uno_saved_host_state');
+        if (savedHostJson) {
+          try {
+            const parsed = JSON.parse(savedHostJson);
+            if (parsed && parsed.roomCode === inviteCode && parsed.hostId === myUserId) {
+              await createMultiplayerRoom(parsed.isPublic, parsed);
+              return;
+            }
+          } catch (e) {}
+        }
+        await joinMultiplayerRoom(inviteCode);
+        return;
+      }
+
+      // 2. 檢查同分頁重整前的未結束房間自動恢復
+      const savedRoom = safeStorage.get('uno_active_room');
+      if (savedRoom) {
+        const savedHostJson = safeStorage.get('uno_saved_host_state');
+        if (savedHostJson) {
+          try {
+            const parsed = JSON.parse(savedHostJson);
+            if (parsed && parsed.roomCode === savedRoom && parsed.hostId === myUserId && parsed.status !== 'closed') {
+              showToast(`已自動恢復您的房間 ${savedRoom}！`, 'info');
+              await createMultiplayerRoom(parsed.isPublic, parsed);
+              return;
+            }
+          } catch (e) {}
+        }
+        await joinMultiplayerRoom(savedRoom);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', bootstrapApp);
   </script>
 </body>
 </html>
