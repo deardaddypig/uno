@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>經典歡樂 UNO 線上對戰</title>
+  <title>歡樂 UNO 線上對戰</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome Icons -->
@@ -178,6 +178,112 @@
       cursor: not-allowed;
     }
 
+    /* ==================== 升級：3D 翻面飛牌與動態回饋系統 ==================== */
+    .fx-card-3d-wrap {
+      position: fixed;
+      left: 0;
+      top: 0;
+      perspective: 1100px;
+      pointer-events: none;
+      will-change: transform;
+      z-index: 85;
+    }
+    .fx-card-3d-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .fx-card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .fx-card-face-front {
+      transform: rotateY(180deg);
+    }
+    .fx-card-face-back {
+      transform: rotateY(0deg);
+    }
+
+    /* 棄牌堆落地光圈漣漪 */
+    @keyframes discardRipple {
+      0% { transform: scale(0.82); opacity: 0.95; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    .discard-ripple-ring {
+      position: absolute;
+      inset: -10px;
+      border-radius: 18px;
+      border: 4px solid #fde047;
+      pointer-events: none;
+      animation: discardRipple 0.58s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 抽牌堆發光脈衝與浮動提示字 */
+    @keyframes drawPulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85); transform: scale(1); }
+      50% { box-shadow: 0 0 28px 10px rgba(250, 204, 21, 0.95); transform: scale(1.07); }
+    }
+    .draw-pile-active-glow {
+      animation: drawPulseGlow 0.55s ease-in-out infinite;
+    }
+
+    @keyframes floatDrawTag {
+      0% { transform: translate(-50%, 6px) scale(0.7); opacity: 0; }
+      22% { transform: translate(-50%, -12px) scale(1.1); opacity: 1; }
+      80% { transform: translate(-50%, -24px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -36px) scale(0.92); opacity: 0; }
+    }
+    .draw-float-tag {
+      position: absolute;
+      left: 50%;
+      top: -12px;
+      z-index: 45;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: floatDrawTag 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 對手座位聚光燈、動作氣泡與受罰搖晃動畫 */
+    @keyframes seatSpotlight {
+      0%, 100% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.45), inset 0 0 12px rgba(251, 191, 36, 0.18); }
+      50% { box-shadow: 0 0 30px rgba(251, 191, 36, 0.9), inset 0 0 18px rgba(251, 191, 36, 0.32); }
+    }
+    .seat-active-spotlight {
+      animation: seatSpotlight 1.5s ease-in-out infinite;
+    }
+
+    @keyframes bubblePopIn {
+      0% { transform: scale(0.65) translateY(6px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .action-bubble {
+      animation: bubblePopIn 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes victimShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-2deg); }
+      40% { transform: translateX(8px) rotate(2deg); }
+      60% { transform: translateX(-6px) rotate(-1deg); }
+      80% { transform: translateX(6px) rotate(1deg); }
+    }
+    .seat-shake {
+      animation: victimShake 0.52s ease-in-out;
+    }
+
+    @keyframes countBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.32); }
+      100% { transform: scale(1); }
+    }
+    .badge-bump {
+      animation: countBump 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
     /* 方向環動畫 */
     @keyframes spinCW {
       from { transform: rotate(0deg); }
@@ -190,15 +296,15 @@
     .spin-cw { animation: spinCW 14s linear infinite; }
     .spin-ccw { animation: spinCCW 14s linear infinite; }
 
-    /* 特效字彈出動畫 */
-    @keyframes popBanner {
-      0% { transform: translate(-50%, -50%) scale(0.3) rotate(-10deg); opacity: 0; }
-      40% { transform: translate(-50%, -50%) scale(1.18) rotate(3deg); opacity: 1; }
-      75% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
-      100% { transform: translate(-50%, -65%) scale(0.9); opacity: 0; }
+    /* 特效橫幅彈出動畫（置於上方不遮擋中央飛牌路徑） */
+    @keyframes popBannerTop {
+      0% { transform: translate(-50%, -18px) scale(0.55); opacity: 0; }
+      25% { transform: translate(-50%, 0px) scale(1.06); opacity: 1; }
+      80% { transform: translate(-50%, 0px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -12px) scale(0.94); opacity: 0; }
     }
     .effect-banner {
-      animation: popBanner 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: popBannerTop 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* UNO 閃爍按鈕 */
@@ -208,14 +314,6 @@
     }
     .uno-shout-btn {
       animation: pulseUno 1s infinite;
-    }
-
-    /* 飛行卡牌動畫容器 */
-    .flying-card {
-      position: fixed;
-      z-index: 9999;
-      pointer-events: none;
-      transition: all 0.42s cubic-bezier(0.25, 1, 0.5, 1);
     }
 
     /* 自訂捲軸 */
@@ -241,15 +339,23 @@
       </button>
     </div>
 
-    <div class="flex items-center gap-2 pointer-events-auto">
-      <button id="btnToggleHistory" class="hidden bg-slate-800/90 hover:bg-slate-700 text-emerald-300 px-3 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1.5 text-xs md:text-sm font-bold" title="出牌紀錄">
+    <div class="flex items-center gap-1.5 md:gap-2 pointer-events-auto">
+      <!-- 升級：遊戲出牌節奏速度切換器 -->
+      <div id="speedControlGroup" class="hidden items-center bg-slate-900/90 p-1 rounded-xl border border-white/15 shadow-lg">
+        <span class="hidden lg:inline text-[11px] font-bold text-slate-400 px-2">節奏</span>
+        <button data-speed="slow" class="speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white" title="慢速（1.45倍時長，仔細觀察動作）">🐢 慢速</button>
+        <button data-speed="normal" class="speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition bg-amber-400 text-slate-950 shadow" title="適中（預設舒適節奏）">🚶 適中</button>
+        <button data-speed="fast" class="speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white" title="快速（0.55倍老手快節奏）">⚡ 快速</button>
+      </div>
+
+      <button id="btnToggleHistory" class="hidden bg-slate-800/90 hover:bg-slate-700 text-emerald-300 px-2.5 md:px-3 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1.5 text-xs md:text-sm font-bold" title="出牌紀錄">
         <i class="fa-solid fa-clock-rotate-left text-base"></i>
         <span class="hidden sm:inline">出牌紀錄</span>
       </button>
       <button id="btnSoundToggle" class="bg-slate-800/90 hover:bg-slate-700 text-amber-300 w-10 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center justify-center" title="音效開關">
         <i id="iconSound" class="fa-solid fa-volume-high text-lg"></i>
       </button>
-      <button id="btnRules" class="bg-slate-800/90 hover:bg-slate-700 text-sky-300 px-3 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1.5 text-xs md:text-sm font-bold">
+      <button id="btnRules" class="bg-slate-800/90 hover:bg-slate-700 text-sky-300 px-2.5 md:px-3 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1.5 text-xs md:text-sm font-bold">
         <i class="fa-solid fa-circle-question text-base"></i>
         <span class="hidden sm:inline">規則說明</span>
       </button>
@@ -273,8 +379,8 @@
           </div>
         </div>
         <h1 class="text-2xl md:text-3xl font-black tracking-wide text-white mt-1">歡樂桌遊線上對戰</h1>
-        <p class="text-emerald-300/90 text-sm mt-1">支援智慧電腦單機練習 ＆ 好友即時連線同樂</p>
-        <p class="text-emerald-300/90 text-sm mt-1">歡迎前來參觀 www.relaxshing.com 更多遊戲</p>
+        <p class="text-emerald-300/90 text-sm mt-1">支援電腦單機練習 ＆ 好友即時連線同樂</p>
+        <p class="text-emerald-300/90 text-sm mt-1">歡迎前來 www.relaxshing.com 更多遊戲</p>
       </div>
 
       <!-- 玩家名稱設定 -->
@@ -453,25 +559,25 @@
   <section id="screenGame" class="hidden w-full h-full relative flex flex-col justify-between pt-14 pb-2 px-2 md:px-6 overflow-hidden">
 
     <!-- 對手上家區（上方對手） -->
-    <div id="seatTop" class="w-full flex justify-center items-start z-20 min-h-[76px] pointer-events-auto"></div>
+    <div id="seatTop" class="w-full flex justify-center items-start z-20 min-h-[92px] pointer-events-auto"></div>
 
     <!-- 中間區域：左側對手 + 中央牌桌 + 右側對手 -->
-    <div class="flex-1 w-full flex items-center justify-between relative my-1">
+    <div class="flex-1 w-full flex items-center justify-between relative my-0.5">
       <!-- 左側對手 -->
-      <div id="seatLeft" class="z-20 flex items-center justify-start min-w-[78px] md:min-w-[130px]"></div>
+      <div id="seatLeft" class="z-20 flex items-center justify-start min-w-[92px] md:min-w-[165px]"></div>
 
       <!-- 中央牌桌核心 -->
       <div class="flex-1 flex flex-col items-center justify-center relative z-10">
         <!-- 旋轉方向光環 -->
-        <div id="directionRing" class="w-56 h-56 sm:w-68 sm:h-68 md:w-80 md:h-80 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center relative pointer-events-none spin-cw transition-colors duration-500">
+        <div id="directionRing" class="w-52 h-52 sm:w-64 sm:h-64 md:w-76 md:h-76 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center relative pointer-events-none spin-cw transition-colors duration-500">
           <i id="dirIcon1" class="fa-solid fa-rotate-right absolute -top-3 text-white/60 text-xl bg-emerald-950/90 px-1.5 rounded-full"></i>
           <i id="dirIcon2" class="fa-solid fa-rotate-right absolute -bottom-3 text-white/60 text-xl bg-emerald-950/90 px-1.5 rounded-full transform rotate-180"></i>
         </div>
 
         <!-- 中央抽牌堆與棄牌堆（絕對定位疊在方向環中央） -->
         <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <!-- 目前生效顏色與方向標籤 -->
-          <div class="flex items-center gap-2 mb-2.5 bg-slate-900/85 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/15 shadow-lg pointer-events-auto">
+          <!-- 目前生效顏色與方向標籤（位於牌堆上方，不擋飛牌） -->
+          <div id="colorStatusPill" class="flex items-center gap-2 mb-2.5 bg-slate-900/90 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/15 shadow-lg pointer-events-auto transition-transform duration-300">
             <span id="currentColorDot" class="w-4 h-4 rounded-full bg-red-500 ring-2 ring-white shadow"></span>
             <span id="currentColorText" class="text-xs md:text-sm font-black tracking-wide text-white">目前顏色：紅色</span>
             <span class="text-slate-500">|</span>
@@ -480,11 +586,11 @@
             </span>
           </div>
 
-          <!-- 抽牌堆 & 棄牌堆 -->
-          <div class="flex items-center gap-5 md:gap-8 pointer-events-auto">
+          <!-- 抽牌堆 (#draw-pile) & 棄牌堆 (#discard-pile) -->
+          <div class="flex items-center gap-5 md:gap-9 pointer-events-auto">
             <!-- 抽牌堆 -->
-            <div class="flex flex-col items-center">
-              <div id="drawPileCard" class="uno-card card-back group hover:scale-105 active:scale-95 transition relative" title="點擊抽一張牌">
+            <div class="flex flex-col items-center relative" id="draw-pile-wrap">
+              <div id="draw-pile" class="uno-card card-back group hover:scale-105 active:scale-95 transition relative" title="點擊抽一張牌">
                 <div class="uno-card-inner">
                   <div class="uno-oval"></div>
                   <span class="relative z-10 font-black italic text-xl md:text-2xl text-yellow-300 tracking-tighter transform -rotate-12 drop-shadow">UNO</span>
@@ -499,27 +605,27 @@
             </div>
 
             <!-- 棄牌堆 -->
-            <div class="flex flex-col items-center">
-              <div id="discardPileContainer" class="relative w-[84px] h-[126px] md:w-[98px] md:h-[146px] flex items-center justify-center">
+            <div class="flex flex-col items-center relative">
+              <div id="discard-pile" class="relative w-[84px] h-[126px] md:w-[98px] md:h-[146px] flex items-center justify-center">
                 <!-- 動態渲染棄牌堆頂牌 -->
               </div>
               <span id="turnStatusText" class="mt-2.5 text-[11px] md:text-xs font-black bg-amber-400 text-slate-950 px-3 py-0.5 rounded-full shadow">準備出牌</span>
             </div>
           </div>
 
-          <!-- 最新出牌紀錄 Action Log -->
-          <div id="actionLogBar" class="mt-2.5 text-xs text-emerald-100/90 bg-slate-950/65 px-3.5 py-1 rounded-full border border-white/10 max-w-[290px] sm:max-w-md truncate">
+          <!-- 最新出牌紀錄 Action Log（置於牌堆下方） -->
+          <div id="actionLogBar" class="mt-2.5 text-xs text-emerald-100/95 bg-slate-950/75 px-3.5 py-1 rounded-full border border-white/15 max-w-[300px] sm:max-w-md truncate shadow">
             歡迎來到歡樂 UNO！牌局即將開始
           </div>
         </div>
       </div>
 
       <!-- 右側對手 -->
-      <div id="seatRight" class="z-20 flex items-center justify-end min-w-[78px] md:min-w-[130px]"></div>
+      <div id="seatRight" class="z-20 flex items-center justify-end min-w-[92px] md:min-w-[165px]"></div>
     </div>
 
     <!-- 浮動互動按鈕列（喊 UNO！／抓包！／抽牌後立即打出選擇） -->
-    <div class="relative z-30 flex flex-wrap items-center justify-center gap-3 min-h-[44px] my-1">
+    <div class="relative z-30 flex flex-wrap items-center justify-center gap-3 min-h-[42px] my-0.5">
       <!-- 抽到可出的牌時：選擇立即打出或保留 -->
       <div id="drawnPlayChoiceBox" class="hidden items-center gap-2.5 bg-slate-900/95 border-2 border-amber-400 px-4 py-2 rounded-2xl shadow-2xl">
         <span class="text-xs md:text-sm font-bold text-amber-200">剛抽到的牌可以打出！要出牌嗎？</span>
@@ -541,9 +647,12 @@
     </div>
 
     <!-- 底部玩家自己區域與手牌列 -->
-    <div class="w-full z-20 flex flex-col items-center">
+    <div class="w-full z-20 flex flex-col items-center relative" id="mySeatArea">
+      <!-- 自己的動作氣泡容器 -->
+      <div id="myActionBubbleSlot" class="min-h-[28px] mb-1 flex items-center justify-center pointer-events-none"></div>
+
       <!-- 自己的資訊列 -->
-      <div id="myPlayerBadge" class="flex items-center gap-3 bg-slate-900/85 backdrop-blur-md px-4 py-1.5 rounded-2xl border border-white/15 mb-1.5 shadow-lg transition-all">
+      <div id="myPlayerBadge" class="flex items-center gap-3 bg-slate-900/85 backdrop-blur-md px-4 py-1.5 rounded-2xl border border-white/15 mb-1 shadow-lg transition-all">
         <div class="flex items-center gap-2">
           <span id="myTurnIndicator" class="w-2.5 h-2.5 rounded-full bg-emerald-400 hidden"></span>
           <span id="myNameLabel" class="font-black text-sm md:text-base text-white">玩家</span>
@@ -554,7 +663,7 @@
       </div>
 
       <!-- 玩家手牌橫向捲動／扇形展開容器 -->
-      <div class="w-full max-w-5xl overflow-x-auto pb-2 pt-7 px-4 flex justify-start md:justify-center">
+      <div class="w-full max-w-5xl overflow-x-auto pb-2 pt-6 px-4 flex justify-start md:justify-center">
         <div id="myHandContainer" class="flex items-center justify-center min-h-[132px] md:min-h-[154px] mx-auto">
           <!-- 動態產生玩家自己的手牌 -->
         </div>
@@ -576,9 +685,12 @@
       </div>
     </aside>
 
-    <!-- 中央大字特效容器 -->
-    <div id="centerBannerContainer" class="pointer-events-none fixed inset-0 z-50 overflow-hidden"></div>
+    <!-- 上方特效橫幅容器（置於上方安全高度，絕不遮擋桌面中央抽牌／出牌飛行軌跡） -->
+    <div id="centerBannerContainer" class="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center overflow-visible"></div>
   </section>
+
+  <!-- 真實飛牌與 3D 翻牌全螢幕動畫塗層 (#fx-card-layer) -->
+  <div id="fx-card-layer" style="position: fixed; inset: 0; pointer-events: none; z-index: 80; overflow: hidden;"></div>
 
   <!-- ==================== 彈窗 1：萬用牌四色選擇器 ==================== -->
   <div id="modalColorPicker" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -829,6 +941,17 @@
         this.playTone(440, 'triangle', 0.08, 0.05, 0.12);
       }
 
+      cardFlipWhoosh() {
+        this.playTone(390, 'sine', 0.11, 0, 0.12);
+        this.playTone(580, 'triangle', 0.13, 0.06, 0.14);
+      }
+
+      shuffleDeck() {
+        for (let i = 0; i < 5; i++) {
+          this.playTone(280 + i * 55, 'triangle', 0.06, i * 0.055, 0.13);
+        }
+      }
+
       specialAction() {
         this.playTone(587.33, 'square', 0.1, 0, 0.12);
         this.playTone(880, 'square', 0.16, 0.08, 0.14);
@@ -880,8 +1003,8 @@
       blue: 'border-blue-400/50'
     };
 
-    const AI_NAMES = ['閃電柴犬 AI', '宇宙貓咪 AI', '奇異果博士 AI', '暴風企鵝 AI', '呆萌水豚 AI'];
-    const FUNNY_PLAYER_NAMES = ['王牌出牌手', '快樂小水豚', '幸運星玩家', 'UNO大宗師', '逆轉勝達人', '神抽小天才'];
+    const AI_NAMES = ['木村 AI', '我係你媽媽 AI', '社會大學博士 AI', '小丸子 AI', '誠誠 AI'];
+    const FUNNY_PLAYER_NAMES = ['天邊一片雲', '如花', '幸運星', 'UNO神', '勝利達人', 'UNO小天才'];
     const PEER_PREFIX = 'uno-hk-2026-';
     const PUBLIC_MATCH_CODE = 'PUBLIC1';
     const ICE_SERVERS = [
@@ -1018,6 +1141,462 @@
     let lastBannerSeq = 0;
     let confirmCallback = null;
 
+    /* =========================================================================
+     * 3.5 遊戲節奏速度控制與分階段視覺演出狀態管理
+     * ========================================================================= */
+    const SPEED_MULTIPLIERS = {
+      slow: 1.45,
+      normal: 1.0,
+      fast: 0.55
+    };
+    let currentSpeedKey = safeStorage.get('uno_speed_mode') || 'normal';
+    if (!SPEED_MULTIPLIERS[currentSpeedKey]) currentSpeedKey = 'normal';
+
+    function dur(baseMs) {
+      const mult = SPEED_MULTIPLIERS[currentSpeedKey] || 1.0;
+      return Math.max(80, Math.round(baseMs * mult));
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // 視覺覆寫狀態（讓對手抽牌逐張 +1、出牌飛行落地後才切換棄牌堆頂牌，不再瞬間閃過！）
+    const visualHandCountOverrides = new Map(); // playerId -> number
+    const activeActionBubbles = new Map();      // playerId -> { text, style }
+    let visualDiscardCardOverride = null;       // 飛行途中暫時維持舊棄牌頂牌
+    let visualColorOverride = null;             // 變色選擇動畫途中暫時維持舊顏色
+    let visualSpotlightPlayerId = null;         // 正在演出動作的聚光燈座位
+
+    // 遠端／本地動畫事件佇列狀態
+    let lastProcessedEventSeq = 0;
+    let eventPlaybackQueue = [];
+    let isAnimatingSequence = false;
+    let aiLoopRunning = false;
+
+    function resetPresentationState() {
+      visualHandCountOverrides.clear();
+      activeActionBubbles.clear();
+      visualDiscardCardOverride = null;
+      visualColorOverride = null;
+      visualSpotlightPlayerId = null;
+      eventPlaybackQueue = [];
+      isAnimatingSequence = false;
+      aiLoopRunning = false;
+      const fxLayer = document.getElementById('fx-card-layer');
+      if (fxLayer) fxLayer.innerHTML = '';
+    }
+
+    function setPlayerBubble(playerId, text, style = 'info') {
+      if (!playerId) return;
+      if (!text) {
+        activeActionBubbles.delete(playerId);
+      } else {
+        activeActionBubbles.set(playerId, { text, style, ts: Date.now() });
+      }
+      refreshAllActionBubblesDOM();
+    }
+
+    function clearAllBubbles() {
+      activeActionBubbles.clear();
+      refreshAllActionBubblesDOM();
+    }
+
+    function getBubbleStyleClasses(style) {
+      switch (style) {
+        case 'think':
+          return 'bg-slate-900/95 border-amber-300 text-amber-200';
+        case 'play':
+          return 'bg-emerald-950/95 border-emerald-400 text-emerald-100';
+        case 'draw':
+          return 'bg-sky-950/95 border-sky-400 text-sky-100';
+        case 'wild':
+          return 'bg-purple-950/95 border-fuchsia-400 text-fuchsia-100';
+        case 'penalty':
+          return 'bg-red-950/95 border-rose-400 text-rose-100';
+        case 'pass':
+          return 'bg-slate-800/95 border-slate-400 text-slate-200';
+        default:
+          return 'bg-slate-900/95 border-white/40 text-white';
+      }
+    }
+
+    function refreshAllActionBubblesDOM() {
+      document.querySelectorAll('[data-bubble-for]').forEach(slot => {
+        const pid = slot.getAttribute('data-bubble-for');
+        const info = activeActionBubbles.get(pid);
+        if (!info) {
+          slot.innerHTML = '';
+        } else {
+          const cls = getBubbleStyleClasses(info.style);
+          slot.innerHTML = `
+            <div class="action-bubble px-3 py-1 rounded-full border-2 shadow-xl text-xs md:text-sm font-black whitespace-nowrap ${cls}">
+              ${escapeHtml(info.text)}
+            </div>
+          `;
+        }
+      });
+
+      const mySlot = document.getElementById('myActionBubbleSlot');
+      if (mySlot && gameState) {
+        const myIdx = getMyPlayerIndex();
+        const me = gameState.players?.[myIdx];
+        const info = me ? activeActionBubbles.get(me.id) : null;
+        if (!info) {
+          mySlot.innerHTML = '';
+        } else {
+          const cls = getBubbleStyleClasses(info.style);
+          mySlot.innerHTML = `
+            <div class="action-bubble px-3.5 py-1 rounded-full border-2 shadow-xl text-xs md:text-sm font-black whitespace-nowrap ${cls}">
+              ${escapeHtml(info.text)}
+            </div>
+          `;
+        }
+      }
+    }
+
+    function triggerSeatShake(playerId) {
+      const seatCard = document.querySelector(`[data-seat-card="${playerId}"]`);
+      const target = seatCard || (getMyPlayerIndex() !== -1 && gameState?.players[getMyPlayerIndex()]?.id === playerId ? document.getElementById('myPlayerBadge') : null);
+      if (!target) return;
+      target.classList.remove('seat-shake');
+      void target.offsetWidth;
+      target.classList.add('seat-shake');
+      setTimeout(() => target.classList.remove('seat-shake'), 560);
+    }
+
+    function pulseDrawPileVisual(tagText = '') {
+      const drawEl = document.getElementById('draw-pile');
+      const wrap = document.getElementById('draw-pile-wrap');
+      if (drawEl) {
+        drawEl.classList.add('draw-pile-active-glow');
+        setTimeout(() => drawEl.classList.remove('draw-pile-active-glow'), dur(720));
+      }
+      if (wrap && tagText) {
+        const tag = document.createElement('div');
+        tag.className = 'draw-float-tag bg-gradient-to-r from-amber-300 to-orange-500 text-slate-950 font-black text-xs md:text-sm px-3 py-1 rounded-full border-2 border-white shadow-xl';
+        tag.textContent = tagText;
+        wrap.appendChild(tag);
+        setTimeout(() => tag.remove(), 1180);
+      }
+    }
+
+    function triggerDiscardRipple(color = 'yellow') {
+      const discardEl = document.getElementById('discard-pile');
+      if (!discardEl) return;
+      const ring = document.createElement('div');
+      ring.className = 'discard-ripple-ring';
+      const colorHexMap = {
+        red: '#f87171',
+        yellow: '#fde047',
+        green: '#34d399',
+        blue: '#60a5fa',
+        wild: '#e879f9'
+      };
+      ring.style.borderColor = colorHexMap[color] || '#fde047';
+      discardEl.appendChild(ring);
+      setTimeout(() => ring.remove(), 600);
+    }
+
+    // 取得指定玩家手牌扇形區的螢幕矩形座標
+    function getPlayerHandAnchorRect(playerId) {
+      if (gameState) {
+        const myIdx = getMyPlayerIndex();
+        const me = gameState.players?.[myIdx];
+        if (me && me.id === playerId) {
+          const myHand = document.getElementById('myHandContainer');
+          if (myHand) {
+            const r = myHand.getBoundingClientRect();
+            if (r.width > 0) return r;
+          }
+        }
+      }
+      const fanEl = document.querySelector(`[data-hand-fan="${playerId}"]`) || document.querySelector(`[data-seat-card="${playerId}"]`);
+      if (fanEl) {
+        const r = fanEl.getBoundingClientRect();
+        if (r.width > 0) return r;
+      }
+      return { left: window.innerWidth / 2 - 42, top: 80, width: 84, height: 126 };
+    }
+
+    function getCardBackMarkup() {
+      return `
+        <div class="uno-card card-back" style="width:100%;height:100%;cursor:default;">
+          <div class="uno-card-inner">
+            <div class="uno-oval"></div>
+            <span class="relative z-10 font-black italic text-xl md:text-2xl text-yellow-300 tracking-tighter transform -rotate-12 drop-shadow">UNO</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // 核心動畫 1：對手／遠端玩家出牌飛行 + 空中流暢 3D 翻面放大動畫（預設約 850ms）
+    async function play3DFlipCardToDiscardAnimation(fromRect, cardData, durationMs = 850) {
+      const fxLayer = document.getElementById('fx-card-layer');
+      const discardEl = document.getElementById('discard-pile');
+      if (!fxLayer || !discardEl || !cardData) return;
+
+      const toRect = discardEl.getBoundingClientRect();
+      if (toRect.width === 0) return;
+
+      const cardW = toRect.width;
+      const cardH = toRect.height;
+
+      const startX = fromRect.left + fromRect.width / 2 - cardW / 2;
+      const startY = fromRect.top + fromRect.height / 2 - cardH / 2;
+      const endX = toRect.left + toRect.width / 2 - cardW / 2;
+      const endY = toRect.top + toRect.height / 2 - cardH / 2;
+
+      // 計算帶上浮弧度的中繼點，讓卡片先微幅上浮並在空中翻開放大 1.2 倍展示給玩家看清！
+      const midX = startX + (endX - startX) * 0.48;
+      const midY = Math.min(startY, endY) - 42 + (endY - startY) * 0.25;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'fx-card-3d-wrap';
+      wrap.style.width = `${cardW}px`;
+      wrap.style.height = `${cardH}px`;
+
+      const inner = document.createElement('div');
+      inner.className = 'fx-card-3d-inner';
+
+      const backFace = document.createElement('div');
+      backFace.className = 'fx-card-face fx-card-face-back';
+      backFace.innerHTML = getCardBackMarkup();
+
+      const frontFace = document.createElement('div');
+      frontFace.className = 'fx-card-face fx-card-face-front';
+      const realCardEl = createCardElement(cardData);
+      realCardEl.style.width = '100%';
+      realCardEl.style.height = '100%';
+      realCardEl.style.cursor = 'default';
+      frontFace.appendChild(realCardEl);
+
+      inner.appendChild(backFace);
+      inner.appendChild(frontFace);
+      wrap.appendChild(inner);
+      fxLayer.appendChild(wrap);
+
+      sfx.cardFlipWhoosh();
+
+      const moveAnim = wrap.animate(
+        [
+          { transform: `translate3d(${startX}px, ${startY}px, 0) scale(0.78) rotate(-10deg)`, offset: 0 },
+          { transform: `translate3d(${startX}px, ${startY - 22}px, 0) scale(0.98) rotate(-4deg)`, offset: 0.2 },
+          { transform: `translate3d(${midX}px, ${midY}px, 0) scale(1.22) rotate(2deg)`, offset: 0.58 },
+          { transform: `translate3d(${endX}px, ${endY}px, 0) scale(1) rotate(3deg)`, offset: 1 }
+        ],
+        {
+          duration: durationMs,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'forwards'
+        }
+      );
+
+      const flipAnim = inner.animate(
+        [
+          { transform: 'rotateY(0deg)', offset: 0 },
+          { transform: 'rotateY(20deg)', offset: 0.18 },
+          { transform: 'rotateY(180deg)', offset: 0.56 },
+          { transform: 'rotateY(180deg)', offset: 1 }
+        ],
+        {
+          duration: durationMs,
+          easing: 'cubic-bezier(0.25, 1, 0.5, 1)',
+          fill: 'forwards'
+        }
+      );
+
+      try {
+        await Promise.all([moveAnim.finished, flipAnim.finished]);
+      } catch (e) {
+        await sleep(durationMs);
+      }
+
+      wrap.remove();
+    }
+
+    // 核心動畫 2：自己出牌正面流暢弧線飛入棄牌堆動畫
+    async function playOpenCardToDiscardAnimation(fromEl, cardData, durationMs = 520) {
+      const fxLayer = document.getElementById('fx-card-layer');
+      const discardEl = document.getElementById('discard-pile');
+      if (!fxLayer || !discardEl || !fromEl || !cardData) return;
+
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = discardEl.getBoundingClientRect();
+      if (fromRect.width === 0 || toRect.width === 0) return;
+
+      const cardW = toRect.width;
+      const cardH = toRect.height;
+      const startX = fromRect.left + fromRect.width / 2 - cardW / 2;
+      const startY = fromRect.top + fromRect.height / 2 - cardH / 2;
+      const endX = toRect.left + toRect.width / 2 - cardW / 2;
+      const endY = toRect.top + toRect.height / 2 - cardH / 2;
+      const midX = (startX + endX) / 2;
+      const midY = Math.min(startY, endY) - 36;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'fx-card-3d-wrap';
+      wrap.style.width = `${cardW}px`;
+      wrap.style.height = `${cardH}px`;
+      const cardEl = createCardElement(cardData);
+      cardEl.style.width = '100%';
+      cardEl.style.height = '100%';
+      wrap.appendChild(cardEl);
+      fxLayer.appendChild(wrap);
+
+      const anim = wrap.animate(
+        [
+          { transform: `translate3d(${startX}px, ${startY}px, 0) scale(1.04) rotate(-4deg)`, offset: 0 },
+          { transform: `translate3d(${midX}px, ${midY}px, 0) scale(1.16) rotate(2deg)`, offset: 0.52 },
+          { transform: `translate3d(${endX}px, ${endY}px, 0) scale(1) rotate(3deg)`, offset: 1 }
+        ],
+        {
+          duration: durationMs,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'forwards'
+        }
+      );
+
+      try {
+        await anim.finished;
+      } catch (e) {
+        await sleep(durationMs);
+      }
+      wrap.remove();
+    }
+
+    // 核心動畫 3：從中央抽牌堆 (#draw-pile) 逐張發牌飛向目標玩家座位手牌區！
+    async function animateDealCardsFromDrawPile(targetPlayerId, count, baseStartHandCount = null, tagLabel = '') {
+      const fxLayer = document.getElementById('fx-card-layer');
+      const drawEl = document.getElementById('draw-pile');
+      if (!fxLayer || !drawEl || count <= 0) return;
+
+      const label = tagLabel || (count > 1 ? `罰抽 +${count}` : `抽牌 +1`);
+      pulseDrawPileVisual(label);
+
+      if (typeof baseStartHandCount === 'number') {
+        visualHandCountOverrides.set(targetPlayerId, baseStartHandCount);
+        renderGameTable();
+      }
+
+      const singleFlightMs = dur(count > 1 ? 640 : 750);
+      const staggerMs = dur(260);
+
+      const flightPromises = [];
+
+      for (let i = 0; i < count; i++) {
+        if (i > 0) {
+          await sleep(staggerMs);
+        }
+
+        const p = (async () => {
+          const fromRect = drawEl.getBoundingClientRect();
+          const toRect = getPlayerHandAnchorRect(targetPlayerId);
+          if (fromRect.width === 0) return;
+
+          const cardW = fromRect.width;
+          const cardH = fromRect.height;
+          const startX = fromRect.left;
+          const startY = fromRect.top;
+          const endX = toRect.left + toRect.width / 2 - cardW / 2 + (i - (count - 1) / 2) * 8;
+          const endY = toRect.top + toRect.height / 2 - cardH / 2;
+
+          const midX = (startX + endX) / 2;
+          const midY = Math.min(startY, endY) - 44;
+
+          const isMySeat = gameState && getMyPlayerIndex() !== -1 && gameState.players[getMyPlayerIndex()]?.id === targetPlayerId;
+          const endScale = isMySeat ? 0.95 : 0.56;
+
+          const flyCard = document.createElement('div');
+          flyCard.className = 'fx-card-3d-wrap';
+          flyCard.style.width = `${cardW}px`;
+          flyCard.style.height = `${cardH}px`;
+          flyCard.innerHTML = getCardBackMarkup();
+          fxLayer.appendChild(flyCard);
+
+          sfx.cardDraw();
+          pulseDrawPileVisual('');
+
+          const anim = flyCard.animate(
+            [
+              { transform: `translate3d(${startX}px, ${startY}px, 0) scale(1) rotate(-8deg)`, offset: 0 },
+              { transform: `translate3d(${midX}px, ${midY}px, 0) scale(0.92) rotate(6deg)`, offset: 0.5 },
+              { transform: `translate3d(${endX}px, ${endY}px, 0) scale(${endScale}) rotate(0deg)`, offset: 1 }
+            ],
+            {
+              duration: singleFlightMs,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              fill: 'forwards'
+            }
+          );
+
+          try {
+            await anim.finished;
+          } catch (e) {
+            await sleep(singleFlightMs);
+          }
+          flyCard.remove();
+
+          // 每飛到一張，立即讓該玩家的視覺手牌數與迷你扇形卡背 +1 並彈跳！
+          if (visualHandCountOverrides.has(targetPlayerId)) {
+            visualHandCountOverrides.set(targetPlayerId, visualHandCountOverrides.get(targetPlayerId) + 1);
+            renderGameTable();
+            const countBadge = document.querySelector(`[data-count-badge="${targetPlayerId}"]`);
+            if (countBadge) {
+              countBadge.classList.remove('badge-bump');
+              void countBadge.offsetWidth;
+              countBadge.classList.add('badge-bump');
+            }
+          }
+        })();
+
+        flightPromises.push(p);
+      }
+
+      await Promise.all(flightPromises);
+      visualHandCountOverrides.delete(targetPlayerId);
+      renderGameTable();
+    }
+
+    // 核心動畫 4：棄牌堆用盡時視覺化重洗飛回抽牌堆動畫
+    async function animateReshuffleDiscardToDraw() {
+      const fxLayer = document.getElementById('fx-card-layer');
+      const discardEl = document.getElementById('discard-pile');
+      const drawEl = document.getElementById('draw-pile');
+      if (!fxLayer || !discardEl || !drawEl) return;
+
+      sfx.shuffleDeck();
+      showCenterBanner('🔄 牌庫重洗補充！', 'amber');
+
+      const fromRect = discardEl.getBoundingClientRect();
+      const toRect = drawEl.getBoundingClientRect();
+      if (fromRect.width === 0 || toRect.width === 0) return;
+
+      const jobs = [];
+      for (let i = 0; i < 5; i++) {
+        jobs.push((async () => {
+          await sleep(i * 75);
+          const el = document.createElement('div');
+          el.className = 'fx-card-3d-wrap';
+          el.style.width = `${toRect.width}px`;
+          el.style.height = `${toRect.height}px`;
+          el.innerHTML = getCardBackMarkup();
+          fxLayer.appendChild(el);
+          const anim = el.animate(
+            [
+              { transform: `translate3d(${fromRect.left}px, ${fromRect.top}px, 0) scale(0.9) rotate(${i * 12 - 20}deg)` },
+              { transform: `translate3d(${(fromRect.left + toRect.left) / 2}px, ${fromRect.top - 45}px, 0) scale(1.05) rotate(180deg)` },
+              { transform: `translate3d(${toRect.left}px, ${toRect.top}px, 0) scale(1) rotate(360deg)` }
+            ],
+            { duration: dur(520), easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+          try { await anim.finished; } catch (e) {}
+          el.remove();
+        })());
+      }
+      await Promise.all(jobs);
+    }
+
     function initDefaultPlayerName() {
       const rand = FUNNY_PLAYER_NAMES[Math.floor(Math.random() * FUNNY_PLAYER_NAMES.length)];
       const num = Math.floor(10 + Math.random() * 89);
@@ -1118,6 +1697,7 @@
     function cleanupAllTransports() {
       clearTimeout(aiTurnTimeout);
       clearTimeout(aiCatchTimeout);
+      resetPresentationState();
 
       if (roomUnsubscribe) {
         try { roomUnsubscribe(); } catch (e) {}
@@ -1189,40 +1769,10 @@
         blue: 'from-sky-400 via-blue-500 to-indigo-600',
         amber: 'from-amber-300 via-yellow-400 to-red-500'
       };
-      banner.className = `effect-banner absolute left-1/2 top-1/2 font-black text-3xl sm:text-4xl md:text-6xl italic tracking-wider px-6 md:px-8 py-3 rounded-3xl bg-gradient-to-r ${gradients[colorTheme] || gradients.amber} text-slate-950 border-4 border-white shadow-2xl whitespace-nowrap`;
+      banner.className = `effect-banner absolute left-1/2 top-0 font-black text-xl sm:text-2xl md:text-3xl italic tracking-wider px-5 md:px-7 py-2 rounded-2xl bg-gradient-to-r ${gradients[colorTheme] || gradients.amber} text-slate-950 border-2 border-white shadow-2xl whitespace-nowrap`;
       banner.textContent = text;
       container.appendChild(banner);
-      setTimeout(() => banner.remove(), 1450);
-    }
-
-    function animateFlyingCard(fromEl, toEl, cardData = null) {
-      if (!fromEl || !toEl) return;
-      const fromRect = fromEl.getBoundingClientRect();
-      const toRect = toEl.getBoundingClientRect();
-      if (fromRect.width === 0 || toRect.width === 0) return;
-
-      let flyEl;
-      if (cardData) {
-        flyEl = createCardElement(cardData, { small: false });
-      } else {
-        flyEl = document.createElement('div');
-        flyEl.className = 'uno-card card-back';
-        flyEl.innerHTML = `<div class="uno-card-inner"><div class="uno-oval"></div></div>`;
-      }
-
-      flyEl.classList.add('flying-card');
-      flyEl.style.left = `${fromRect.left}px`;
-      flyEl.style.top = `${fromRect.top}px`;
-      flyEl.style.transform = 'scale(0.85) rotate(-8deg)';
-      document.body.appendChild(flyEl);
-
-      requestAnimationFrame(() => {
-        flyEl.style.left = `${toRect.left}px`;
-        flyEl.style.top = `${toRect.top}px`;
-        flyEl.style.transform = 'scale(1) rotate(4deg)';
-      });
-
-      setTimeout(() => flyEl.remove(), 430);
+      setTimeout(() => banner.remove(), 1550);
     }
 
     function switchScreen(screenName) {
@@ -1234,21 +1784,28 @@
       const badge = document.getElementById('headerModeBadge');
       const btnLeave = document.getElementById('btnLeaveGame');
       const btnHistory = document.getElementById('btnToggleHistory');
+      const speedGroup = document.getElementById('speedControlGroup');
 
       if (screenName === 'single') {
         badge.textContent = '單人 vs 電腦';
         badge.classList.remove('hidden');
         btnLeave.classList.remove('hidden');
         btnHistory.classList.remove('hidden');
+        speedGroup.classList.remove('hidden');
+        speedGroup.classList.add('flex');
       } else if (screenName === 'multi') {
         badge.textContent = `房號 ${activeRoomCode || ''}`;
         badge.classList.remove('hidden');
         btnLeave.classList.remove('hidden');
         btnHistory.classList.remove('hidden');
+        speedGroup.classList.remove('hidden');
+        speedGroup.classList.add('flex');
       } else {
         badge.classList.add('hidden');
         btnLeave.classList.add('hidden');
         btnHistory.classList.add('hidden');
+        speedGroup.classList.add('hidden');
+        speedGroup.classList.remove('flex');
         document.getElementById('historyDrawer').classList.add('hidden');
       }
     }
@@ -1261,8 +1818,34 @@
     }
 
     /* =========================================================================
-     * 5. 核心牌局初始化與規則引擎（108 張標準規則 + 歷史紀錄）
+     * 5. 核心牌局初始化、動作事件佇列 (recentEvents) 與規則引擎
      * ========================================================================= */
+    function pushGameAnimEvent(state, evtPayload) {
+      if (!state) return;
+      const nextSeq = (state.eventSeq || 0) + 1;
+      state.eventSeq = nextSeq;
+      if (!Array.isArray(state.recentEvents)) state.recentEvents = [];
+      state.recentEvents.push({
+        seq: nextSeq,
+        ts: Date.now(),
+        ...evtPayload
+      });
+      // 保留最近 16 筆動作事件供遠端客端與本地動畫佇列依序回放
+      if (state.recentEvents.length > 16) {
+        state.recentEvents = state.recentEvents.slice(-16);
+      }
+    }
+
+    function formatCardReadableName(card, effectiveColor = null) {
+      if (!card) return '';
+      const sym = getCardSymbolDisplay(card);
+      if (card.color === 'wild') {
+        return card.value === 'wild4' ? '+4 王牌' : '萬用變色牌';
+      }
+      const cName = COLOR_NAMES[effectiveColor || card.color] || '';
+      return `${cName} ${sym.label}`;
+    }
+
     function appendHistoryLog(state, text) {
       state.actionLog = text;
       if (!Array.isArray(state.historyLogs)) state.historyLogs = [];
@@ -1288,11 +1871,12 @@
         };
       });
 
-      // 翻開第一張起始牌（若抽到 Wild +4 則重洗翻開，確保開局公平清晰）
+      // 翻開第一張起始牌（若抽到功能牌或萬用牌則優先找數字牌開局，確保公平清晰）
       let firstCardIndex = deck.findIndex(c => c.color !== 'wild' && !['skip', 'reverse', 'draw2'].includes(c.value));
       if (firstCardIndex === -1) firstCardIndex = 0;
       const firstCard = deck.splice(firstCardIndex, 1)[0];
 
+      const startSeq = Date.now();
       const startMsg = `牌局開始！起始牌為【${COLOR_NAMES[firstCard.color]} ${firstCard.value}】`;
       const newState = {
         mode,
@@ -1306,7 +1890,9 @@
         drawnCardId: null,
         actionLog: startMsg,
         historyLogs: [],
-        bannerEvent: { seq: Date.now(), text: '牌局開始！', theme: 'amber' },
+        eventSeq: startSeq,
+        recentEvents: [],
+        bannerEvent: { seq: startSeq, text: '牌局開始！', theme: 'amber' },
         winnerId: null,
         winnerName: null,
         winScore: 0,
@@ -1339,6 +1925,7 @@
 
       if (reshuffled) {
         appendHistoryLog(state, '🔄 抽牌堆用盡，已保留頂牌並重洗棄牌堆！');
+        pushGameAnimEvent(state, { type: 'RESHUFFLE' });
       }
       return drawn;
     }
@@ -1351,7 +1938,7 @@
       return idx;
     }
 
-    function executePlayCardOnState(state, playerIndex, cardId, chosenWildColor = null, declaredUno = false) {
+    function executePlayCardOnState(state, playerIndex, cardId, chosenWildColor = null, declaredUno = false, opts = {}) {
       const player = state.players[playerIndex];
       if (!player || state.turnIndex !== playerIndex || state.status !== 'playing') return false;
 
@@ -1361,10 +1948,13 @@
       if (cardIdx === -1) return false;
 
       const card = player.hand[cardIdx];
-      const topCard = state.discardPile[state.discardPile.length - 1];
+      const prevTopCard = state.discardPile[state.discardPile.length - 1];
+      const prevColor = state.currentColor;
+      const wasPlayedAfterDraw = !!state.drawnCardId;
 
-      if (!canPlayCard(card, topCard, state.currentColor)) return false;
+      if (!canPlayCard(card, prevTopCard, prevColor)) return false;
 
+      const handBeforePlay = player.hand.length;
       player.hand.splice(cardIdx, 1);
       state.discardPile.push(card);
       state.drawnCardId = null;
@@ -1373,6 +1963,34 @@
         player.saidUno = !!declaredUno;
       } else {
         player.saidUno = false;
+      }
+
+      const effectiveColor = card.color === 'wild' ? (chosenWildColor || 'red') : card.color;
+      state.currentColor = effectiveColor;
+
+      // 記錄 PLAY 動畫事件
+      pushGameAnimEvent(state, {
+        type: 'PLAY',
+        actorId: player.id,
+        actorName: player.name,
+        actorIsAI: !!player.isAI,
+        card: safeClone(card),
+        prevTopCard: safeClone(prevTopCard),
+        prevColor,
+        chosenColor: card.color === 'wild' ? effectiveColor : null,
+        effectiveColor,
+        fromDrawn: wasPlayedAfterDraw,
+        handAfter: player.hand.length,
+        handBefore: handBeforePlay
+      });
+
+      if (card.color === 'wild') {
+        pushGameAnimEvent(state, {
+          type: 'COLOR_CHOSEN',
+          actorId: player.id,
+          actorName: player.name,
+          chosenColor: effectiveColor
+        });
       }
 
       if (player.hand.length === 0) {
@@ -1391,9 +2009,6 @@
         return true;
       }
 
-      const effectiveColor = card.color === 'wild' ? (chosenWildColor || 'red') : card.color;
-      state.currentColor = effectiveColor;
-
       const totalP = state.players.length;
       const sym = getCardSymbolDisplay(card);
       let step = 1;
@@ -1402,49 +2017,92 @@
 
       if (card.value === 'reverse') {
         if (totalP === 2) {
+          const skippedIdx = getNextTurnIndex(totalP, playerIndex, state.direction, 1);
+          const skippedPlayer = state.players[skippedIdx];
           step = 2;
           logText = `${player.name} 打出【迴轉】（2人規則：跳過對手再出一回合！）`;
-          banner = { seq: Date.now(), text: '⇄ REVERSE 跳過！', theme: effectiveColor };
+          banner = { seq: Date.now(), text: '🔄 REVERSE 跳過！', theme: effectiveColor };
+          pushGameAnimEvent(state, {
+            type: 'SKIP',
+            actorId: player.id,
+            targetId: skippedPlayer.id,
+            targetName: skippedPlayer.name,
+            reason: 'reverse2p'
+          });
         } else {
           state.direction *= -1;
           step = 1;
           const dirName = state.direction === 1 ? '順時針' : '逆時針';
           logText = `${player.name} 打出【迴轉】！出牌方向改為${dirName}`;
-          banner = { seq: Date.now(), text: `⇄ REVERSE ${dirName}`, theme: effectiveColor };
+          banner = { seq: Date.now(), text: `🔄 REVERSE ${dirName}`, theme: effectiveColor };
         }
       } else if (card.value === 'skip') {
         const skippedIdx = getNextTurnIndex(totalP, playerIndex, state.direction, 1);
         const skippedPlayer = state.players[skippedIdx];
         step = 2;
         logText = `${player.name} 打出【跳過】！${skippedPlayer.name} 暫停一回合`;
-        banner = { seq: Date.now(), text: '⊘ SKIP 跳過！', theme: effectiveColor };
+        banner = { seq: Date.now(), text: '🚫 SKIP 跳過！', theme: effectiveColor };
+        pushGameAnimEvent(state, {
+          type: 'SKIP',
+          actorId: player.id,
+          targetId: skippedPlayer.id,
+          targetName: skippedPlayer.name,
+          reason: 'skip'
+        });
       } else if (card.value === 'draw2') {
         const victimIdx = getNextTurnIndex(totalP, playerIndex, state.direction, 1);
         const victim = state.players[victimIdx];
+        const victimHandBefore = victim.hand.length;
         const penalty = drawCardsFromState(state, 2);
         victim.hand.push(...penalty);
         victim.saidUno = false;
         step = 2;
         logText = `${player.name} 打出【+2】！${victim.name} 罰抽 2 張並跳過回合`;
         banner = { seq: Date.now(), text: '+2 罰抽兩張！', theme: effectiveColor };
+        pushGameAnimEvent(state, {
+          type: 'PENALTY_DRAW',
+          actorId: player.id,
+          targetId: victim.id,
+          targetName: victim.name,
+          count: penalty.length,
+          handBefore: victimHandBefore,
+          handAfter: victim.hand.length,
+          reason: 'draw2'
+        });
       } else if (card.value === 'wild') {
         step = 1;
         logText = `${player.name} 打出【萬用變色】，指定為${COLOR_NAMES[effectiveColor]}！`;
-        banner = { seq: Date.now(), text: `變色：${COLOR_NAMES[effectiveColor]}！`, theme: effectiveColor };
+        banner = { seq: Date.now(), text: `🌈 變色：${COLOR_NAMES[effectiveColor]}！`, theme: effectiveColor };
       } else if (card.value === 'wild4') {
         const victimIdx = getNextTurnIndex(totalP, playerIndex, state.direction, 1);
         const victim = state.players[victimIdx];
+        const victimHandBefore = victim.hand.length;
         const penalty = drawCardsFromState(state, 4);
         victim.hand.push(...penalty);
         victim.saidUno = false;
         step = 2;
         logText = `${player.name} 打出【王牌 +4】指定${COLOR_NAMES[effectiveColor]}！${victim.name} 罰抽 4 張！`;
         banner = { seq: Date.now(), text: '+4 王牌重擊！', theme: effectiveColor };
+        pushGameAnimEvent(state, {
+          type: 'PENALTY_DRAW',
+          actorId: player.id,
+          targetId: victim.id,
+          targetName: victim.name,
+          count: penalty.length,
+          handBefore: victimHandBefore,
+          handAfter: victim.hand.length,
+          reason: 'wild4'
+        });
       }
 
       if (player.hand.length === 1 && player.saidUno) {
         logText += `（${player.name} 高喊 UNO！）`;
         banner = { seq: Date.now(), text: `${player.name}：UNO！`, theme: 'amber' };
+        pushGameAnimEvent(state, {
+          type: 'UNO',
+          actorId: player.id,
+          actorName: player.name
+        });
       }
 
       state.turnIndex = getNextTurnIndex(totalP, playerIndex, state.direction, step);
@@ -1454,18 +2112,25 @@
       return true;
     }
 
-    // 在狀態上執行抽 1 張牌邏輯（供本地、雲端與 P2P 權威房主共用）
+    // 在狀態上執行抽 1 張牌邏輯（自動附加 DRAW 與 PASS_AFTER_DRAW 事件）
     function executeDrawOneOnState(state, playerIndex) {
       const player = state.players[playerIndex];
       if (!player || state.turnIndex !== playerIndex || state.status !== 'playing' || state.drawnCardId) {
         return { ok: false };
       }
 
+      const handBefore = player.hand.length;
       const drawn = drawCardsFromState(state, 1);
       if (drawn.length === 0) {
         state.turnIndex = getNextTurnIndex(state.players.length, playerIndex, state.direction, 1);
         appendHistoryLog(state, `牌庫已無牌可抽，${player.name} 跳過回合`);
-        return { ok: true, canPlayImmediately: false };
+        pushGameAnimEvent(state, {
+          type: 'PASS_AFTER_DRAW',
+          actorId: player.id,
+          actorName: player.name,
+          emptyDeck: true
+        });
+        return { ok: true, canPlayImmediately: false, drawnCard: null };
       }
 
       const newCard = drawn[0];
@@ -1473,21 +2138,268 @@
       player.saidUno = false;
 
       const topCard = state.discardPile[state.discardPile.length - 1];
-      if (canPlayCard(newCard, topCard, state.currentColor)) {
+      const playable = canPlayCard(newCard, topCard, state.currentColor);
+
+      pushGameAnimEvent(state, {
+        type: 'DRAW',
+        actorId: player.id,
+        actorName: player.name,
+        actorIsAI: !!player.isAI,
+        count: 1,
+        handBefore,
+        handAfter: player.hand.length,
+        canPlayImmediately: playable
+      });
+
+      if (playable) {
         state.drawnCardId = newCard.id;
-        appendHistoryLog(state, `${player.name} 抽了 1 張牌（可選擇立即打出或保留）`);
-        return { ok: true, canPlayImmediately: true };
+        appendHistoryLog(state, `${player.name} 抽了 1 張牌（查看手牌中...）`);
+        return { ok: true, canPlayImmediately: true, drawnCard: newCard };
       } else {
         state.drawnCardId = null;
         state.turnIndex = getNextTurnIndex(state.players.length, playerIndex, state.direction, 1);
-        appendHistoryLog(state, `${player.name} 抽了 1 張牌並結束回合`);
-        return { ok: true, canPlayImmediately: false };
+        appendHistoryLog(state, `${player.name} 無牌可出，抽了 1 張牌後結束回合`);
+        pushGameAnimEvent(state, {
+          type: 'PASS_AFTER_DRAW',
+          actorId: player.id,
+          actorName: player.name,
+          emptyDeck: false
+        });
+        return { ok: true, canPlayImmediately: false, drawnCard: newCard };
+      }
+    }
+
+    /* =========================================================================
+     * 5.5 動作事件序列視覺演出器（讓遠端與本地都能一步步看清對手抽牌與出牌！）
+     * ========================================================================= */
+    async function enqueueAndPlayNewStateEvents(incomingState, options = {}) {
+      const { skipLocalActorId = null, preAnimatedUpToSeq = 0 } = options;
+
+      if (!incomingState || !Array.isArray(incomingState.recentEvents)) {
+        if (incomingState && incomingState.eventSeq) {
+          lastProcessedEventSeq = Math.max(lastProcessedEventSeq, incomingState.eventSeq);
+        }
+        renderGameTable();
+        return;
+      }
+
+      if (lastProcessedEventSeq === 0) {
+        // 首次進入牌局時對齊基準序號
+        lastProcessedEventSeq = preAnimatedUpToSeq || incomingState.eventSeq || 0;
+        renderGameTable();
+        return;
+      }
+
+      const freshEvents = incomingState.recentEvents.filter(
+        ev => ev.seq > lastProcessedEventSeq && ev.seq > preAnimatedUpToSeq
+      );
+
+      if (freshEvents.length === 0) {
+        if (incomingState.eventSeq) {
+          lastProcessedEventSeq = Math.max(lastProcessedEventSeq, incomingState.eventSeq);
+        }
+        if (!isAnimatingSequence) renderGameTable();
+        return;
+      }
+
+      lastProcessedEventSeq = Math.max(
+        lastProcessedEventSeq,
+        ...freshEvents.map(e => e.seq),
+        incomingState.eventSeq || 0
+      );
+
+      for (const ev of freshEvents) {
+        eventPlaybackQueue.push({ ev, skipLocalActorId });
+      }
+
+      if (!isAnimatingSequence) {
+        await drainEventPlaybackQueue();
+      }
+    }
+
+    async function drainEventPlaybackQueue() {
+      if (isAnimatingSequence) return;
+      isAnimatingSequence = true;
+
+      try {
+        while (eventPlaybackQueue.length > 0) {
+          const { ev, skipLocalActorId } = eventPlaybackQueue.shift();
+          if (!gameState || (currentScreen !== 'single' && currentScreen !== 'multi')) break;
+
+          await playSingleQueuedEvent(ev, skipLocalActorId);
+        }
+      } finally {
+        visualDiscardCardOverride = null;
+        visualColorOverride = null;
+        visualSpotlightPlayerId = null;
+        visualHandCountOverrides.clear();
+        clearAllBubbles();
+        isAnimatingSequence = false;
+        renderGameTable();
+        scheduleAiActionsIfNeeded();
+      }
+    }
+
+    // 逐步演出單一事件（專為遠端真人對手、P2P 客端觀看 AI 與罰抽特效打造）
+    async function playSingleQueuedEvent(ev, skipLocalActorId = null) {
+      const myIdx = getMyPlayerIndex();
+      const myId = myIdx !== -1 && gameState?.players?.[myIdx] ? gameState.players[myIdx].id : null;
+      const isActorMe = ev.actorId && ev.actorId === myId;
+
+      if (ev.type === 'RESHUFFLE') {
+        await animateReshuffleDiscardToDraw();
+        return;
+      }
+
+      if (ev.type === 'DRAW') {
+        if (skipLocalActorId && ev.actorId === skipLocalActorId) return;
+        visualSpotlightPlayerId = ev.actorId;
+        renderGameTable();
+
+        if (!isActorMe) {
+          setPlayerBubble(ev.actorId, '🤔 思考中...', 'think');
+          await sleep(dur(520));
+          setPlayerBubble(ev.actorId, '📥 無牌可出，抽 1 張牌...', 'draw');
+          await sleep(dur(420));
+        } else {
+          setPlayerBubble(ev.actorId, '📥 抽 1 張牌...', 'draw');
+        }
+
+        await animateDealCardsFromDrawPile(ev.actorId, ev.count || 1, ev.handBefore, '抽牌 +1');
+
+        if (!isActorMe) {
+          setPlayerBubble(ev.actorId, '👀 查看抽到的牌...', 'think');
+          await sleep(dur(680));
+        }
+        return;
+      }
+
+      if (ev.type === 'PASS_AFTER_DRAW') {
+        if (skipLocalActorId && ev.actorId === skipLocalActorId) return;
+        visualSpotlightPlayerId = ev.actorId;
+        setPlayerBubble(ev.actorId, ev.emptyDeck ? '😮‍💨 牌庫已空，跳過回合' : '😮‍💨 仍無牌可出，結束回合', 'pass');
+        renderGameTable();
+        await sleep(dur(750));
+        setPlayerBubble(ev.actorId, null);
+        return;
+      }
+
+      if (ev.type === 'PLAY') {
+        if (skipLocalActorId && ev.actorId === skipLocalActorId) return;
+        visualSpotlightPlayerId = ev.actorId;
+
+        // 飛行落地前，暫時保留上一張棄牌堆頂牌與舊顏色，避免瞬間閃過去！
+        if (ev.prevTopCard) visualDiscardCardOverride = ev.prevTopCard;
+        if (ev.prevColor) visualColorOverride = ev.prevColor;
+        if (typeof ev.handBefore === 'number') {
+          visualHandCountOverrides.set(ev.actorId, ev.handBefore);
+        }
+        renderGameTable();
+
+        if (!isActorMe) {
+          if (ev.fromDrawn) {
+            setPlayerBubble(ev.actorId, '✨ 抽到可出牌！立即打出！', 'play');
+            await sleep(dur(420));
+          } else {
+            setPlayerBubble(ev.actorId, '🤔 思考中...', 'think');
+            await sleep(dur(780));
+          }
+        }
+
+        const cardTitle = formatCardReadableName(ev.card, ev.effectiveColor);
+        setPlayerBubble(ev.actorId, `🃏 打出【${cardTitle}】`, 'play');
+
+        // 手牌先扣 1 張並發射 3D 翻牌飛行動畫
+        if (typeof ev.handAfter === 'number') {
+          visualHandCountOverrides.set(ev.actorId, ev.handAfter);
+        }
+        renderGameTable();
+
+        const fromRect = getPlayerHandAnchorRect(ev.actorId);
+        await play3DFlipCardToDiscardAnimation(fromRect, ev.card, dur(850));
+
+        // 卡片落地：揭曉新棄牌頂牌、漣漪光圈與出牌音效
+        visualDiscardCardOverride = null;
+        if (ev.card.color !== 'wild') {
+          visualColorOverride = null;
+        }
+        if (['skip', 'reverse', 'draw2', 'wild', 'wild4'].includes(ev.card.value)) {
+          sfx.specialAction();
+        } else {
+          sfx.cardPlay();
+        }
+        triggerDiscardRipple(ev.effectiveColor || ev.card.color);
+        visualHandCountOverrides.delete(ev.actorId);
+        renderGameTable();
+
+        if (ev.card.color !== 'wild') {
+          await sleep(dur(620));
+        }
+        return;
+      }
+
+      if (ev.type === 'COLOR_CHOSEN') {
+        if (skipLocalActorId && ev.actorId === skipLocalActorId) {
+          visualColorOverride = null;
+          renderGameTable();
+          return;
+        }
+        setPlayerBubble(ev.actorId, '🎨 正在選擇顏色...', 'wild');
+        await sleep(dur(480));
+        visualColorOverride = null;
+        const cName = COLOR_NAMES[ev.chosenColor] || '紅色';
+        setPlayerBubble(ev.actorId, `🎨 指定【${cName}】！`, 'wild');
+        renderGameTable();
+        const pill = document.getElementById('colorStatusPill');
+        if (pill) {
+          pill.classList.add('scale-110');
+          setTimeout(() => pill.classList.remove('scale-110'), 420);
+        }
+        await sleep(dur(700));
+        return;
+      }
+
+      if (ev.type === 'SKIP') {
+        setPlayerBubble(ev.targetId, '🚫 被跳過回合！', 'penalty');
+        triggerSeatShake(ev.targetId);
+        sfx.specialAction();
+        await sleep(dur(680));
+        setPlayerBubble(ev.targetId, null);
+        return;
+      }
+
+      if (ev.type === 'PENALTY_DRAW') {
+        const cnt = ev.count || 2;
+        setPlayerBubble(ev.targetId, `💥 罰抽 ${cnt} 張！`, 'penalty');
+        triggerSeatShake(ev.targetId);
+        await animateDealCardsFromDrawPile(ev.targetId, cnt, ev.handBefore, `罰抽 +${cnt}`);
+        await sleep(dur(650));
+        setPlayerBubble(ev.targetId, null);
+        return;
+      }
+
+      if (ev.type === 'UNO') {
+        sfx.unoShout();
+        setPlayerBubble(ev.actorId, '📢 UNO！剩最後 1 張！', 'wild');
+        await sleep(dur(550));
+        return;
+      }
+
+      if (ev.type === 'CATCH') {
+        sfx.penaltyCatch();
+        setPlayerBubble(ev.targetId, `🚨 沒喊 UNO 被抓包！罰抽 ${ev.count || 2} 張！`, 'penalty');
+        triggerSeatShake(ev.targetId);
+        await animateDealCardsFromDrawPile(ev.targetId, ev.count || 2, ev.handBefore, `抓包罰抽 +${ev.count || 2}`);
+        await sleep(dur(650));
+        setPlayerBubble(ev.targetId, null);
       }
     }
 
     /* =========================================================================
      * 6. 權威房主訊息路由與狀態同步（支援 P2P 客端傳送指令、房主驗證廣播）
      * ========================================================================= */
+    let localPreAnimatedCardId = null;
+
     function getMyPlayerIndex() {
       if (!gameState || !gameState.players) return -1;
       const myId = gameState.mode === 'single' ? 'local_human' : myUserId;
@@ -1512,9 +2424,8 @@
     }
 
     // 房主廣播最新房間／牌局狀態給所有 PeerJS 客端與本機 BroadcastChannel 分頁
-    function hostBroadcastState(nextState) {
+    function hostBroadcastState(nextState, animOpts = {}) {
       nextState.updatedAt = Date.now();
-      gameState = nextState;
 
       // 儲存房主快照於 sessionStorage，讓房主重新整理分頁也能秒速恢復房間！
       if (activeRoomCode) {
@@ -1539,7 +2450,33 @@
         try { roomBroadcastChannel.postMessage(packet); } catch (e) {}
       }
 
-      onRoomStateReceived(nextState);
+      onRoomStateReceived(nextState, animOpts);
+    }
+
+    // 房主處理遠端客端斷線或主動離開（等待中移除座位；對局中自動轉由 AI 接管）
+    function handleRemotePlayerDisconnectOnHost(leaverId) {
+      if (!gameState || transportRole !== 'host' || !leaverId) return;
+      const cloned = safeClone(gameState);
+
+      if (cloned.status === 'waiting') {
+        const prevLen = (cloned.players || []).length;
+        cloned.players = (cloned.players || []).filter(p => p.id !== leaverId);
+        if (cloned.players.length !== prevLen) {
+          showToast('有玩家離開了房間', 'info');
+          hostBroadcastState(cloned);
+        }
+      } else if (cloned.status === 'playing') {
+        const pIdx = (cloned.players || []).findIndex(p => p.id === leaverId);
+        if (pIdx !== -1 && !cloned.players[pIdx].isAI) {
+          const leaverName = cloned.players[pIdx].name;
+          cloned.players[pIdx].isAI = true;
+          if (!cloned.players[pIdx].name.includes('AI')) {
+            cloned.players[pIdx].name = `${leaverName}(AI接管)`;
+          }
+          appendHistoryLog(cloned, `${leaverName} 已離線，自動由 AI 機器人接管座位`);
+          hostBroadcastState(cloned);
+        }
+      }
     }
 
     // 房主接收並處理來自客端（PeerJS 或 BroadcastChannel）的所有互動指令
@@ -1624,9 +2561,16 @@
         }
         case 'KEEP_DRAWN': {
           if (cloned.turnIndex === pIdx && cloned.drawnCardId) {
+            const actor = cloned.players[pIdx];
             cloned.drawnCardId = null;
             cloned.turnIndex = getNextTurnIndex(cloned.players.length, pIdx, cloned.direction, 1);
-            appendHistoryLog(cloned, `${cloned.players[pIdx].name} 選擇保留剛抽到的牌，結束回合`);
+            appendHistoryLog(cloned, `${actor.name} 選擇保留剛抽到的牌，結束回合`);
+            pushGameAnimEvent(cloned, {
+              type: 'PASS_AFTER_DRAW',
+              actorId: actor.id,
+              actorName: actor.name,
+              emptyDeck: false
+            });
             hostBroadcastState(cloned);
           }
           break;
@@ -1637,6 +2581,7 @@
             p.saidUno = true;
             appendHistoryLog(cloned, `📢 ${p.name} 補喊了「UNO！」`);
             cloned.bannerEvent = { seq: Date.now(), text: `${p.name}：UNO！`, theme: 'amber' };
+            pushGameAnimEvent(cloned, { type: 'UNO', actorId: p.id, actorName: p.name });
             hostBroadcastState(cloned);
           }
           break;
@@ -1644,11 +2589,22 @@
         case 'CATCH_UNO': {
           const target = cloned.players.find(t => t.id === packet.targetId);
           if (target && target.hand.length === 1 && !target.saidUno && cloned.status === 'playing') {
+            const handBefore = target.hand.length;
             const penaltyCards = drawCardsFromState(cloned, 2);
             target.hand.push(...penaltyCards);
             target.saidUno = false;
             appendHistoryLog(cloned, `🚨 ${cloned.players[pIdx].name} 抓包 ${target.name} 沒喊 UNO！罰抽 2 張！`);
             cloned.bannerEvent = { seq: Date.now(), text: `抓包！${target.name} +2張`, theme: 'red' };
+            pushGameAnimEvent(cloned, {
+              type: 'CATCH',
+              actorId: cloned.players[pIdx].id,
+              actorName: cloned.players[pIdx].name,
+              targetId: target.id,
+              targetName: target.name,
+              count: penaltyCards.length,
+              handBefore,
+              handAfter: target.hand.length
+            });
             hostBroadcastState(cloned);
           }
           break;
@@ -1659,59 +2615,56 @@
         }
       }
     }
-
-    function handleRemotePlayerDisconnectOnHost(playerId) {
-      if (!gameState || transportRole !== 'host') return;
-      const cloned = safeClone(gameState);
-      const idx = (cloned.players || []).findIndex(p => p.id === playerId);
-      if (idx === -1) return;
-
-      const leaverName = cloned.players[idx].name;
-      if (cloned.status === 'waiting') {
-        cloned.players.splice(idx, 1);
-        showToast(`${leaverName} 離開了房間`, 'info');
-      } else {
-        cloned.players[idx].isAI = true;
-        if (!cloned.players[idx].name.includes('AI')) {
-          cloned.players[idx].name = `${leaverName}(AI接管)`;
-        }
-        appendHistoryLog(cloned, `${leaverName} 已離線，自動由 AI 機器人接管座位`);
-      }
-      hostBroadcastState(cloned);
-    }
-
-    // 統一處理收到最新房間狀態後的畫面更新
-    function onRoomStateReceived(data) {
+    // 統一處理收到最新房間狀態後的畫面更新（自動接入飛牌動畫事件佇列）
+    function onRoomStateReceived(data, animOpts = {}) {
+      const wasWaiting = !gameState || gameState.status === 'waiting';
       gameState = data;
+
       if (data.status === 'waiting') {
+        resetPresentationState();
+        lastProcessedEventSeq = 0;
         document.getElementById('modalGameOver').classList.add('hidden');
         switchScreen('lobby');
         renderLobbyScreen(data);
       } else if (data.status === 'playing' || data.status === 'finished') {
+        if (wasWaiting) {
+          resetPresentationState();
+          lastProcessedEventSeq = data.eventSeq || 0;
+        }
         switchScreen('multi');
-        renderGameTable();
-        scheduleAiActionsIfNeeded();
+        enqueueAndPlayNewStateEvents(data, animOpts).then(() => {
+          if (!isAnimatingSequence) {
+            renderGameTable();
+            scheduleAiActionsIfNeeded();
+          }
+        });
       }
     }
 
-    // 提交狀態變更（自動依據當前模式：單機 / P2P房主 / Firebase雲端）
-    async function commitGameState(updatedState) {
+    // 提交狀態變更（支援傳入動畫略過選項，避免本地操作重複播放同一張飛牌）
+    async function commitGameState(updatedState, animOpts = {}) {
       if (updatedState.mode === 'single') {
         gameState = updatedState;
-        renderGameTable();
-        scheduleAiActionsIfNeeded();
+        await enqueueAndPlayNewStateEvents(updatedState, animOpts);
+        if (!isAnimatingSequence) {
+          renderGameTable();
+          scheduleAiActionsIfNeeded();
+        }
         return;
       }
 
       if (activeTransport === 'p2p') {
         if (transportRole === 'host') {
-          hostBroadcastState(updatedState);
+          hostBroadcastState(updatedState, animOpts);
         }
         return;
       }
 
       if (activeTransport === 'firebase' && activeRoomCode && fb) {
         try {
+          if (animOpts.preAnimatedUpToSeq) {
+            lastProcessedEventSeq = Math.max(lastProcessedEventSeq, animOpts.preAnimatedUpToSeq);
+          }
           const roomRef = fb.doc(fb.db, 'artifacts', appId, 'public', 'data', 'uno_rooms', activeRoomCode);
           await fb.setDoc(roomRef, {
             ...updatedState,
@@ -1725,10 +2678,14 @@
     }
 
     /* =========================================================================
-     * 7. 玩家與電腦 AI 操作觸發器
+     * 7. 玩家本人與智慧電腦 AI 操作（完整銜接飛牌動畫與氣泡演出）
      * ========================================================================= */
     async function handleHumanCardClick(card, cardEl) {
       if (!gameState || gameState.status !== 'playing') return;
+      if (isAnimatingSequence || aiLoopRunning) {
+        showToast('正在播放桌面出牌動作，請稍候片刻...', 'info');
+        return;
+      }
       const myIdx = getMyPlayerIndex();
       if (myIdx === -1 || gameState.turnIndex !== myIdx) {
         showToast('還沒輪到您的回合喔！', 'warn');
@@ -1752,15 +2709,22 @@
         return;
       }
 
-      const discardEl = document.getElementById('discardPileContainer');
-      animateFlyingCard(cardEl, discardEl, card);
-      if (['skip', 'reverse', 'draw2'].includes(card.value)) {
-        sfx.specialAction();
-      } else {
-        sfx.cardPlay();
+      const me = gameState.players[myIdx];
+      isAnimatingSequence = true;
+      try {
+        await playOpenCardToDiscardAnimation(cardEl, card, dur(460));
+        if (['skip', 'reverse', 'draw2'].includes(card.value)) {
+          sfx.specialAction();
+        } else {
+          sfx.cardPlay();
+        }
+        triggerDiscardRipple(card.color);
+      } finally {
+        isAnimatingSequence = false;
       }
 
       if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
+        localPreAnimatedCardId = card.id;
         sendActionToHost({ action: 'PLAY_CARD', cardId: card.id, chosenColor: null, declaredUno: preUnoArmed });
         preUnoArmed = false;
         return;
@@ -1769,34 +2733,57 @@
       const cloned = safeClone(gameState);
       const ok = executePlayCardOnState(cloned, myIdx, card.id, null, preUnoArmed);
       preUnoArmed = false;
-      if (ok) await commitGameState(cloned);
+      if (ok) {
+        // 略過自己的 PLAY 事件，保留後續下家被跳過或罰抽 +2 飛牌動畫！
+        await commitGameState(cloned, { skipLocalActorId: me.id });
+      }
     }
 
     async function handleWildColorChosen(chosenColor) {
       document.getElementById('modalColorPicker').classList.add('hidden');
       if (!pendingWildCardId || !gameState) return;
+      if (isAnimatingSequence || aiLoopRunning) return;
 
       const myIdx = getMyPlayerIndex();
       if (myIdx === -1 || gameState.turnIndex !== myIdx) return;
 
-      sfx.specialAction();
+      const me = gameState.players[myIdx];
+      const cardObj = me.hand.find(c => c.id === pendingWildCardId);
       const cardId = pendingWildCardId;
       const declared = preUnoArmed;
       pendingWildCardId = null;
       preUnoArmed = false;
 
+      if (cardObj) {
+        isAnimatingSequence = true;
+        try {
+          await playOpenCardToDiscardAnimation(document.getElementById('myHandContainer'), cardObj, dur(480));
+          sfx.specialAction();
+          triggerDiscardRipple(chosenColor);
+        } finally {
+          isAnimatingSequence = false;
+        }
+      }
+
       if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
+        localPreAnimatedCardId = cardId;
         sendActionToHost({ action: 'PLAY_CARD', cardId, chosenColor, declaredUno: declared });
         return;
       }
 
       const cloned = safeClone(gameState);
       const ok = executePlayCardOnState(cloned, myIdx, cardId, chosenColor, declared);
-      if (ok) await commitGameState(cloned);
+      if (ok) {
+        await commitGameState(cloned, { skipLocalActorId: me.id });
+      }
     }
 
     async function handleHumanDrawClick() {
       if (!gameState || gameState.status !== 'playing') return;
+      if (isAnimatingSequence || aiLoopRunning) {
+        showToast('正在播放桌面動作，請稍候...', 'info');
+        return;
+      }
       const myIdx = getMyPlayerIndex();
       if (myIdx === -1 || gameState.turnIndex !== myIdx) {
         showToast('目前不是您的回合喔！', 'warn');
@@ -1807,22 +2794,32 @@
         return;
       }
 
-      sfx.cardDraw();
-      animateFlyingCard(document.getElementById('drawPileCard'), document.getElementById('myHandContainer'));
       preUnoArmed = false;
+      const me = gameState.players[myIdx];
 
       if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
         sendActionToHost({ action: 'DRAW_CARD' });
         return;
       }
 
+      // 本地先完整演出抽牌弧線飛入自己手牌區
+      isAnimatingSequence = true;
+      try {
+        await animateDealCardsFromDrawPile(me.id, 1, me.hand.length, '抽牌 +1');
+      } finally {
+        isAnimatingSequence = false;
+      }
+
       const cloned = safeClone(gameState);
       const res = executeDrawOneOnState(cloned, myIdx);
-      if (res.ok) await commitGameState(cloned);
+      if (res.ok) {
+        await commitGameState(cloned, { preAnimatedUpToSeq: cloned.eventSeq });
+      }
     }
 
     async function handleKeepDrawnCard() {
       if (!gameState || gameState.status !== 'playing') return;
+      if (isAnimatingSequence || aiLoopRunning) return;
       const myIdx = getMyPlayerIndex();
       if (myIdx === -1 || gameState.turnIndex !== myIdx || !gameState.drawnCardId) return;
 
@@ -1832,10 +2829,17 @@
       }
 
       const cloned = safeClone(gameState);
+      const me = cloned.players[myIdx];
       cloned.drawnCardId = null;
       cloned.turnIndex = getNextTurnIndex(cloned.players.length, myIdx, cloned.direction, 1);
-      appendHistoryLog(cloned, `${cloned.players[myIdx].name} 選擇保留剛抽到的牌，結束回合`);
-      await commitGameState(cloned);
+      appendHistoryLog(cloned, `${me.name} 選擇保留剛抽到的牌，結束回合`);
+      pushGameAnimEvent(cloned, {
+        type: 'PASS_AFTER_DRAW',
+        actorId: me.id,
+        actorName: me.name,
+        emptyDeck: false
+      });
+      await commitGameState(cloned, { preAnimatedUpToSeq: cloned.eventSeq });
     }
 
     async function handlePlayDrawnCardBtn() {
@@ -1871,13 +2875,14 @@
         cloned.players[myIdx].saidUno = true;
         appendHistoryLog(cloned, `📢 ${me.name} 補喊了「UNO！」`);
         cloned.bannerEvent = { seq: Date.now(), text: `${me.name}：UNO！`, theme: 'amber' };
-        await commitGameState(cloned);
+        pushGameAnimEvent(cloned, { type: 'UNO', actorId: me.id, actorName: me.name });
+        await commitGameState(cloned, { preAnimatedUpToSeq: cloned.eventSeq });
       }
     }
 
     async function executeCatchUnoPenalty(catcherName, targetPlayerId) {
       if (!gameState || gameState.status !== 'playing') return;
-      sfx.penaltyCatch();
+      if (isAnimatingSequence) return;
 
       if (gameState.mode === 'multi' && activeTransport === 'p2p' && transportRole === 'client') {
         sendActionToHost({ action: 'CATCH_UNO', targetId: targetPlayerId });
@@ -1888,16 +2893,26 @@
       const target = cloned.players.find(p => p.id === targetPlayerId);
       if (!target || target.hand.length !== 1 || target.saidUno) return;
 
+      const handBefore = target.hand.length;
       const penaltyCards = drawCardsFromState(cloned, 2);
       target.hand.push(...penaltyCards);
       target.saidUno = false;
       appendHistoryLog(cloned, `🚨 ${catcherName} 成功抓包 ${target.name} 忘記喊 UNO！${target.name} 罰抽 2 張牌！`);
       cloned.bannerEvent = { seq: Date.now(), text: `抓包！${target.name} 罰抽2張`, theme: 'red' };
+      pushGameAnimEvent(cloned, {
+        type: 'CATCH',
+        actorName: catcherName,
+        targetId: target.id,
+        targetName: target.name,
+        count: penaltyCards.length,
+        handBefore,
+        handAfter: target.hand.length
+      });
       await commitGameState(cloned);
     }
 
     /* =========================================================================
-     * 8. 智慧電腦 AI 出牌與抓包決策引擎
+     * 8. 分階段智慧電腦 AI 出牌與抽牌演出系統（清晰看清每一步動作，絕不閃過！）
      * ========================================================================= */
     function chooseSmartAiMove(aiPlayer, topCard, currentColor) {
       const legalCards = aiPlayer.hand.filter(c => canPlayCard(c, topCard, currentColor));
@@ -1946,13 +2961,15 @@
       clearTimeout(aiCatchTimeout);
 
       if (!isAiController() || !gameState || gameState.status !== 'playing') return;
+      if (isAnimatingSequence || aiLoopRunning) return;
 
+      // 檢查是否有剩 1 張未喊 UNO 的玩家可被 AI 抓包
       const vulnerableTarget = gameState.players.find(p => p.hand.length === 1 && !p.saidUno);
       const anyAi = gameState.players.find(p => p.isAI && p.id !== vulnerableTarget?.id);
       if (vulnerableTarget && anyAi) {
-        const catchDelay = vulnerableTarget.isAI ? 2300 : 2800;
+        const catchDelay = vulnerableTarget.isAI ? dur(2500) : dur(3100);
         aiCatchTimeout = setTimeout(() => {
-          if (gameState && gameState.status === 'playing') {
+          if (gameState && gameState.status === 'playing' && !isAnimatingSequence && !aiLoopRunning) {
             const checkTarget = gameState.players.find(p => p.id === vulnerableTarget.id);
             if (checkTarget && checkTarget.hand.length === 1 && !checkTarget.saidUno) {
               executeCatchUnoPenalty(anyAi.name, checkTarget.id);
@@ -1964,58 +2981,234 @@
       const currentPlayer = gameState.players[gameState.turnIndex];
       if (!currentPlayer || !currentPlayer.isAI) return;
 
-      aiTurnTimeout = setTimeout(async () => {
-        if (!gameState || gameState.status !== 'playing') return;
-        const idx = gameState.turnIndex;
-        const ai = gameState.players[idx];
-        if (!ai || !ai.isAI) return;
+      aiTurnTimeout = setTimeout(() => {
+        runStagedAiTurnSequence();
+      }, 120);
+    }
 
-        const cloned = safeClone(gameState);
-        const clonedAi = cloned.players[idx];
-        const topCard = cloned.discardPile[cloned.discardPile.length - 1];
+    // 嚴格以 async/await 分階段演出 AI 回合（思考 ➔ 抽牌飛牌／查看／3D翻牌出牌 ➔ 變色／下家罰抽停留）
+    async function runStagedAiTurnSequence() {
+      if (aiLoopRunning || isAnimatingSequence) return;
+      if (!isAiController() || !gameState || gameState.status !== 'playing') return;
 
-        const decision = chooseSmartAiMove(clonedAi, topCard, cloned.currentColor);
+      const idx = gameState.turnIndex;
+      const ai = gameState.players[idx];
+      if (!ai || !ai.isAI) return;
 
-        if (decision) {
-          const aiRemembersUno = clonedAi.hand.length === 2 ? (Math.random() < 0.82) : false;
-          if (['skip', 'reverse', 'draw2', 'wild', 'wild4'].includes(decision.card.value)) {
-            sfx.specialAction();
-          } else {
-            sfx.cardPlay();
-          }
-          if (aiRemembersUno) sfx.unoShout();
+      aiLoopRunning = true;
+      isAnimatingSequence = true;
 
-          executePlayCardOnState(cloned, idx, decision.card.id, decision.chosenColor, aiRemembersUno);
-          await commitGameState(cloned);
+      try {
+        // 【階段 1】：聚光燈亮起，顯示「🤔 思考中...」（停留約 850ms，讓玩家清楚知道現在輪到哪位對手）
+        visualSpotlightPlayerId = ai.id;
+        renderGameTable();
+        setPlayerBubble(ai.id, '🤔 思考中...', 'think');
+        await sleep(dur(850));
+
+        if (!gameState || gameState.status !== 'playing' || gameState.turnIndex !== idx) return;
+
+        const topCard = gameState.discardPile[gameState.discardPile.length - 1];
+        const currentColor = gameState.currentColor;
+        const directDecision = chooseSmartAiMove(ai, topCard, currentColor);
+
+        if (directDecision) {
+          // 【階段 2A】：AI 手上有牌可直接打出
+          await performStagedAiPlayCard(idx, directDecision.card, directDecision.chosenColor, false);
         } else {
-          sfx.cardDraw();
-          const drawn = drawCardsFromState(cloned, 1);
-          if (drawn.length > 0) {
-            const newCard = drawn[0];
-            clonedAi.hand.push(newCard);
-            clonedAi.saidUno = false;
+          // 【階段 2B】：AI 無牌可出，需要抽 1 張牌！
+          setPlayerBubble(ai.id, '📥 無牌可出，抽 1 張牌...', 'draw');
+          await sleep(dur(450));
 
-            if (canPlayCard(newCard, topCard, cloned.currentColor)) {
-              const afterDecision = chooseSmartAiMove(clonedAi, topCard, cloned.currentColor);
-              const chosenColor = afterDecision ? afterDecision.chosenColor : 'red';
-              const aiRemembersUno = clonedAi.hand.length === 2 ? (Math.random() < 0.85) : false;
-              executePlayCardOnState(cloned, idx, newCard.id, chosenColor, aiRemembersUno);
-              appendHistoryLog(cloned, `${clonedAi.name} 抽了 1 張牌並立即打出！`);
-            } else {
-              cloned.turnIndex = getNextTurnIndex(cloned.players.length, idx, cloned.direction, 1);
-              appendHistoryLog(cloned, `${clonedAi.name} 無牌可出，抽了 1 張牌`);
-            }
-          } else {
-            cloned.turnIndex = getNextTurnIndex(cloned.players.length, idx, cloned.direction, 1);
-            appendHistoryLog(cloned, `${clonedAi.name} 跳過回合`);
+          if (!gameState || gameState.status !== 'playing') return;
+
+          const clonedDraw = safeClone(gameState);
+          const deckWillReshuffle = clonedDraw.deck.length === 0 && clonedDraw.discardPile.length > 1;
+          const drawResult = executeDrawOneOnState(clonedDraw, idx);
+
+          if (!drawResult.ok) return;
+
+          if (deckWillReshuffle) {
+            await animateReshuffleDiscardToDraw();
           }
-          await commitGameState(cloned);
+
+          if (drawResult.drawnCard) {
+            // 真實從 #draw-pile 飛出一張 UNO 卡背進入該對手手牌扇形區（約 750ms）
+            await animateDealCardsFromDrawPile(ai.id, 1, ai.hand.length, '抽牌 +1');
+          }
+
+          // 若為多人連線房主，先把「AI 抽了 1 張牌」狀態同步給遠端玩家觀看
+          const drawDoneSeq = clonedDraw.eventSeq;
+          gameState = clonedDraw;
+          if (gameState.mode === 'multi') {
+            await commitGameState(clonedDraw, { preAnimatedUpToSeq: drawDoneSeq });
+          } else {
+            lastProcessedEventSeq = Math.max(lastProcessedEventSeq, drawDoneSeq);
+          }
+          renderGameTable();
+
+          if (!drawResult.drawnCard) {
+            setPlayerBubble(ai.id, '😮‍💨 牌庫無牌，跳過回合', 'pass');
+            await sleep(dur(750));
+            setPlayerBubble(ai.id, null);
+            return;
+          }
+
+          // 抽完後顯示「👀 查看抽到的牌...」（停留約 700ms）
+          setPlayerBubble(ai.id, '👀 查看抽到的牌...', 'think');
+          await sleep(dur(700));
+
+          if (!gameState || gameState.status !== 'playing') return;
+
+          if (drawResult.canPlayImmediately) {
+            // 抽到的牌剛好能出！預留 400ms 顯示驚喜氣泡再執行 3D 翻牌飛入棄牌堆！
+            setPlayerBubble(ai.id, '✨ 抽到可出牌！立即打出！', 'play');
+            await sleep(dur(420));
+
+            const afterAi = gameState.players[idx];
+            const afterDecision = chooseSmartAiMove(afterAi, topCard, currentColor);
+            const chosenWildColor = afterDecision ? afterDecision.chosenColor : 'red';
+            await performStagedAiPlayCard(idx, drawResult.drawnCard, chosenWildColor, true);
+          } else {
+            // 抽到的牌無法打出，顯示無奈氣泡停留約 750ms 再交棒下一位
+            setPlayerBubble(ai.id, '😮‍💨 仍無牌可出，結束回合', 'pass');
+            await sleep(dur(750));
+            setPlayerBubble(ai.id, null);
+          }
         }
-      }, 1050);
+      } finally {
+        visualDiscardCardOverride = null;
+        visualColorOverride = null;
+        visualSpotlightPlayerId = null;
+        visualHandCountOverrides.clear();
+        clearAllBubbles();
+        aiLoopRunning = false;
+        isAnimatingSequence = false;
+        renderGameTable();
+        scheduleAiActionsIfNeeded();
+      }
+    }
+
+    // 分階段演出 AI 打出一張牌 + 空中 3D 翻面 + 萬用牌選色 + 下家被跳過／罰抽逐張飛牌
+    async function performStagedAiPlayCard(playerIdx, cardToPlay, chosenColor, isFromDrawn = false) {
+      if (!gameState || gameState.status !== 'playing') return;
+      const ai = gameState.players[playerIdx];
+      if (!ai) return;
+
+      const prevTopCard = gameState.discardPile[gameState.discardPile.length - 1];
+      const prevColor = gameState.currentColor;
+      const effectiveColor = cardToPlay.color === 'wild' ? (chosenColor || 'red') : cardToPlay.color;
+
+      const cardTitle = formatCardReadableName(cardToPlay, effectiveColor);
+      setPlayerBubble(ai.id, `🃏 打出【${cardTitle}】`, 'play');
+
+      // 先扣減對手視覺手牌數 1 張，但棄牌堆仍保留舊牌直到 3D 飛牌落地！
+      visualDiscardCardOverride = prevTopCard;
+      visualColorOverride = prevColor;
+      visualHandCountOverrides.set(ai.id, Math.max(0, ai.hand.length - 1));
+      renderGameTable();
+
+      const fromRect = getPlayerHandAnchorRect(ai.id);
+      await play3DFlipCardToDiscardAnimation(fromRect, cardToPlay, dur(850));
+
+      if (!gameState || gameState.status !== 'playing') return;
+
+      // 預先計算狀態變更（同時擷取產生的新事件，如 SKIP、PENALTY_DRAW、RESHUFFLE）
+      const seqBeforePlay = gameState.eventSeq || 0;
+      const cloned = safeClone(gameState);
+      const aiRemembersUno = ai.hand.length === 2 ? (Math.random() < 0.82) : false;
+      const ok = executePlayCardOnState(cloned, playerIdx, cardToPlay.id, effectiveColor, aiRemembersUno);
+      if (!ok) return;
+
+      const generatedEvents = (cloned.recentEvents || []).filter(e => e.seq > seqBeforePlay);
+      const penaltyEvt = generatedEvents.find(e => e.type === 'PENALTY_DRAW');
+      const skipEvt = generatedEvents.find(e => e.type === 'SKIP');
+      const reshuffleEvt = generatedEvents.find(e => e.type === 'RESHUFFLE');
+
+      // 若下家有罰抽，先鎖住下家罰抽前的手牌顯示數量，等一下逐張飛牌 +1！
+      if (penaltyEvt) {
+        visualHandCountOverrides.set(penaltyEvt.targetId, penaltyEvt.handBefore);
+      }
+
+      // 落地瞬間更新棄牌堆頂牌、播放音效與落地光圈漣漪
+      visualDiscardCardOverride = null;
+      visualHandCountOverrides.delete(ai.id);
+      if (cardToPlay.color !== 'wild') {
+        visualColorOverride = null;
+      }
+
+      gameState = cloned;
+      lastProcessedEventSeq = Math.max(lastProcessedEventSeq, cloned.eventSeq || 0);
+
+      // 多人連線房主同步最新狀態給所有遠端客端（客端會透過自己的事件佇列同步看到相同飛牌演出）
+      if (cloned.mode === 'multi') {
+        await commitGameState(cloned, { preAnimatedUpToSeq: cloned.eventSeq });
+      }
+
+      if (['skip', 'reverse', 'draw2', 'wild', 'wild4'].includes(cardToPlay.value)) {
+        sfx.specialAction();
+      } else {
+        sfx.cardPlay();
+      }
+      triggerDiscardRipple(effectiveColor);
+      renderGameTable();
+
+      // 若剩 1 張且喊 UNO
+      if (aiRemembersUno && cloned.players[playerIdx].hand.length === 1) {
+        sfx.unoShout();
+        setPlayerBubble(ai.id, '📢 UNO！剩最後 1 張！', 'wild');
+        await sleep(dur(550));
+      }
+
+      // 若打出萬用牌（Wild / +4）：清楚演出「正在選擇顏色...」➔「指定【某色】！」
+      if (cardToPlay.color === 'wild') {
+        setPlayerBubble(ai.id, '🎨 正在選擇顏色...', 'wild');
+        await sleep(dur(500));
+        visualColorOverride = null;
+        const cName = COLOR_NAMES[effectiveColor] || '紅色';
+        setPlayerBubble(ai.id, `🎨 指定【${cName}】！`, 'wild');
+        renderGameTable();
+        const pill = document.getElementById('colorStatusPill');
+        if (pill) {
+          pill.classList.add('scale-110');
+          setTimeout(() => pill.classList.remove('scale-110'), 420);
+        }
+        await sleep(dur(700));
+      }
+
+      // 若觸發棄牌堆重洗
+      if (reshuffleEvt) {
+        await animateReshuffleDiscardToDraw();
+      }
+
+      // 若觸發跳過或 2 人迴轉跳過：在受影響下家座位顯示醒目「🚫 被跳過回合！」搖晃動畫
+      if (skipEvt) {
+        setPlayerBubble(skipEvt.targetId, '🚫 被跳過回合！', 'penalty');
+        triggerSeatShake(skipEvt.targetId);
+        sfx.specialAction();
+        await sleep(dur(680));
+        setPlayerBubble(skipEvt.targetId, null);
+      } else if (penaltyEvt) {
+        // 若觸發 +2 / +4 罰抽：在下家座位顯示「💥 罰抽 X 張！」並完整逐張飛牌發牌！
+        setPlayerBubble(penaltyEvt.targetId, `💥 罰抽 ${penaltyEvt.count} 張！`, 'penalty');
+        triggerSeatShake(penaltyEvt.targetId);
+        await animateDealCardsFromDrawPile(
+          penaltyEvt.targetId,
+          penaltyEvt.count,
+          penaltyEvt.handBefore,
+          `罰抽 +${penaltyEvt.count}`
+        );
+        await sleep(dur(650));
+        setPlayerBubble(penaltyEvt.targetId, null);
+      } else if (cardToPlay.color !== 'wild') {
+        // 一般牌落地後停留約 650ms，讓玩家從容看清桌面變化再輪下一位
+        await sleep(dur(650));
+      }
+
+      setPlayerBubble(ai.id, null);
     }
 
     /* =========================================================================
-     * 9. 牌桌畫面完整渲染引擎（含即時出牌紀錄面板）
+     * 9. 牌桌畫面完整渲染引擎（含對手迷你手牌扇形、動作氣泡插槽與聚光燈）
      * ========================================================================= */
     function renderGameTable() {
       if (!gameState) return;
@@ -2028,14 +3221,15 @@
         }
       }
 
-      const cColor = gameState.currentColor || 'red';
+      // 支援動畫途中的顏色與棄牌頂牌覆寫，確保卡片飛抵棄牌堆前不會提早暴雷閃過！
+      const cColor = visualColorOverride || gameState.currentColor || 'red';
       const dot = document.getElementById('currentColorDot');
       dot.className = `w-4 h-4 rounded-full ring-2 ring-white shadow ${COLOR_DOT_CLASSES[cColor] || 'bg-red-500'}`;
       document.getElementById('currentColorText').textContent = `目前顏色：${COLOR_NAMES[cColor] || '紅色'}`;
 
       const ring = document.getElementById('directionRing');
       const isCW = gameState.direction === 1;
-      ring.className = `w-56 h-56 sm:w-68 sm:h-68 md:w-80 md:h-80 rounded-full border-4 border-dashed flex items-center justify-center relative pointer-events-none transition-colors duration-500 ${isCW ? 'spin-cw' : 'spin-ccw'} ${RING_BORDER_CLASSES[cColor] || 'border-white/30'}`;
+      ring.className = `w-52 h-52 sm:w-64 sm:h-64 md:w-76 md:h-76 rounded-full border-4 border-dashed flex items-center justify-center relative pointer-events-none transition-colors duration-500 ${isCW ? 'spin-cw' : 'spin-ccw'} ${RING_BORDER_CLASSES[cColor] || 'border-white/30'}`;
 
       const iconClass = isCW ? 'fa-rotate-right' : 'fa-rotate-left';
       document.getElementById('dirIcon1').className = `fa-solid ${iconClass} absolute -top-3 text-white/80 text-xl bg-emerald-950/90 px-1.5 rounded-full`;
@@ -2045,11 +3239,12 @@
         : `<i class="fa-solid fa-arrow-rotate-left"></i>逆時針`;
 
       document.getElementById('drawPileCount').textContent = `牌庫 ${gameState.deck.length} 張`;
-      const discardContainer = document.getElementById('discardPileContainer');
+      const discardContainer = document.getElementById('discard-pile');
       discardContainer.innerHTML = '';
-      const topCard = gameState.discardPile[gameState.discardPile.length - 1];
-      if (topCard) {
-        const topEl = createCardElement(topCard);
+      const realTopCard = gameState.discardPile[gameState.discardPile.length - 1];
+      const displayTopCard = visualDiscardCardOverride || realTopCard;
+      if (displayTopCard) {
+        const topEl = createCardElement(displayTopCard);
         topEl.classList.remove('cursor-pointer');
         topEl.style.transform = 'rotate(3deg)';
         discardContainer.appendChild(topEl);
@@ -2088,28 +3283,31 @@
       seatRight.innerHTML = '';
 
       if (relativeOpponents.length === 1) {
-        seatTop.appendChild(buildOpponentSeatCard(relativeOpponents[0]));
+        seatTop.appendChild(buildOpponentSeatCard(relativeOpponents[0], 'top'));
       } else if (relativeOpponents.length === 2) {
-        seatLeft.appendChild(buildOpponentSeatCard(relativeOpponents[0]));
-        seatRight.appendChild(buildOpponentSeatCard(relativeOpponents[1]));
+        seatLeft.appendChild(buildOpponentSeatCard(relativeOpponents[0], 'left'));
+        seatRight.appendChild(buildOpponentSeatCard(relativeOpponents[1], 'right'));
       } else if (relativeOpponents.length >= 3) {
-        seatLeft.appendChild(buildOpponentSeatCard(relativeOpponents[0]));
-        seatTop.appendChild(buildOpponentSeatCard(relativeOpponents[1]));
-        seatRight.appendChild(buildOpponentSeatCard(relativeOpponents[2]));
+        seatLeft.appendChild(buildOpponentSeatCard(relativeOpponents[0], 'left'));
+        seatTop.appendChild(buildOpponentSeatCard(relativeOpponents[1], 'top'));
+        seatRight.appendChild(buildOpponentSeatCard(relativeOpponents[2], 'right'));
       }
 
-      const isMyTurn = gameState.status === 'playing' && gameState.turnIndex === myIdx;
-      const activePlayer = players[gameState.turnIndex];
+      const me = players[myIdx];
+      const spotlightId = visualSpotlightPlayerId || (gameState.status === 'playing' ? players[gameState.turnIndex]?.id : null);
+      const isMyTurn = gameState.status === 'playing' && gameState.turnIndex === myIdx && !isAnimatingSequence;
+      const activePlayer = players.find(p => p.id === spotlightId) || players[gameState.turnIndex];
+
       const turnStatus = document.getElementById('turnStatusText');
-      if (gameState.status === 'finished') {
+      if (gameState.status === 'finished' && !isAnimatingSequence) {
         turnStatus.textContent = `🏆 ${gameState.winnerName} 獲勝！`;
         turnStatus.className = 'mt-2.5 text-xs font-black bg-emerald-400 text-slate-950 px-3 py-0.5 rounded-full shadow';
       } else if (isMyTurn) {
         turnStatus.textContent = '👉 輪到您出牌！';
         turnStatus.className = 'mt-2.5 text-xs font-black bg-amber-300 text-slate-950 px-3 py-0.5 rounded-full shadow animate-pulse';
       } else {
-        turnStatus.textContent = `等待 ${activePlayer ? activePlayer.name : ''}...`;
-        turnStatus.className = 'mt-2.5 text-xs font-bold bg-slate-800 text-slate-200 px-3 py-0.5 rounded-full border border-white/15';
+        turnStatus.textContent = `${activePlayer ? activePlayer.name : ''} 行動中...`;
+        turnStatus.className = 'mt-2.5 text-xs font-bold bg-slate-800 text-amber-200 px-3 py-0.5 rounded-full border border-amber-400/30';
       }
 
       document.getElementById('drawPileHighlight').classList.toggle('hidden', !(isMyTurn && !gameState.drawnCardId));
@@ -2123,15 +3321,14 @@
         choiceBox.classList.remove('flex');
       }
 
-      const me = players[myIdx];
       const btnUno = document.getElementById('btnShoutUno');
-      const canPreArmUno = isMyTurn && me.hand.length === 2 && !preUnoArmed && me.hand.some(c => canPlayCard(c, topCard, cColor));
-      const needEmergencyUno = me.hand.length === 1 && !me.saidUno && gameState.status === 'playing';
+      const canPreArmUno = isMyTurn && me.hand.length === 2 && !preUnoArmed && me.hand.some(c => canPlayCard(c, realTopCard, gameState.currentColor));
+      const needEmergencyUno = me.hand.length === 1 && !me.saidUno && gameState.status === 'playing' && !isAnimatingSequence;
       btnUno.classList.toggle('hidden', !(canPreArmUno || needEmergencyUno));
 
       const catchContainer = document.getElementById('catchButtonsContainer');
       catchContainer.innerHTML = '';
-      if (gameState.status === 'playing') {
+      if (gameState.status === 'playing' && !isAnimatingSequence) {
         players.forEach(p => {
           if (p.id !== me.id && p.hand.length === 1 && !p.saidUno) {
             const btnCatch = document.createElement('button');
@@ -2145,30 +3342,37 @@
         });
       }
 
+      const myDisplayedCount = visualHandCountOverrides.has(me.id)
+        ? visualHandCountOverrides.get(me.id)
+        : me.hand.length;
+
       const myBadge = document.getElementById('myPlayerBadge');
-      myBadge.className = `flex items-center gap-3 px-4 py-1.5 rounded-2xl border mb-1.5 shadow-lg transition-all ${
+      myBadge.className = `flex items-center gap-3 px-4 py-1.5 rounded-2xl border mb-1 shadow-lg transition-all ${
         isMyTurn
-          ? 'bg-amber-400/20 border-amber-300 ring-2 ring-amber-300/60'
+          ? 'bg-amber-400/20 border-amber-300 ring-2 ring-amber-300/60 seat-active-spotlight'
           : 'bg-slate-900/85 border-white/15'
       }`;
       document.getElementById('myTurnIndicator').classList.toggle('hidden', !isMyTurn);
       document.getElementById('myNameLabel').textContent = me.name + (preUnoArmed ? ' (已準備UNO!)' : '');
-      document.getElementById('myUnoTag').classList.toggle('hidden', !(me.hand.length === 1 && me.saidUno));
-      document.getElementById('myCardCountLabel').textContent = `手牌 ${me.hand.length} 張`;
+      document.getElementById('myUnoTag').classList.toggle('hidden', !(myDisplayedCount === 1 && me.saidUno));
+      const myCountEl = document.getElementById('myCardCountLabel');
+      myCountEl.setAttribute('data-count-badge', me.id);
+      myCountEl.textContent = `手牌 ${myDisplayedCount} 張`;
 
       const handContainer = document.getElementById('myHandContainer');
       handContainer.innerHTML = '';
 
-      const handLen = me.hand.length;
+      const visibleHandCards = me.hand.slice(0, myDisplayedCount);
+      const handLen = visibleHandCards.length;
       const overlapClass = handLen > 12 ? '-ml-9 md:-ml-10' : handLen > 7 ? '-ml-6 md:-ml-7' : '-ml-2 md:-ml-3';
 
-      me.hand.forEach((card, i) => {
+      visibleHandCards.forEach((card, i) => {
         let isCardPlayable = false;
         if (isMyTurn) {
           if (gameState.drawnCardId) {
             isCardPlayable = (card.id === gameState.drawnCardId);
           } else {
-            isCardPlayable = canPlayCard(card, topCard, cColor);
+            isCardPlayable = canPlayCard(card, realTopCard, gameState.currentColor);
           }
         }
 
@@ -2185,47 +3389,97 @@
         handContainer.appendChild(cardEl);
       });
 
-      if (gameState.status === 'finished') {
+      refreshAllActionBubblesDOM();
+
+      if (gameState.status === 'finished' && !isAnimatingSequence) {
         renderGameOverModal();
-      } else {
+      } else if (gameState.status !== 'finished') {
         document.getElementById('modalGameOver').classList.add('hidden');
       }
     }
 
-    function buildOpponentSeatCard({ player, absIndex }) {
-      const isTurn = gameState.status === 'playing' && gameState.turnIndex === absIndex;
-      const wrapper = document.createElement('div');
-      wrapper.className = `flex flex-col items-center p-2.5 md:px-4 md:py-2.5 rounded-2xl backdrop-blur-md border transition-all max-w-[165px] md:max-w-[210px] ${
+    // 升級：渲染對手迷你 UNO 卡背扇形 + 高對比即時動作氣泡槽 + 回合聚光燈外框
+    function buildOpponentSeatCard({ player, absIndex }, seatPos = 'top') {
+      const spotlightId = visualSpotlightPlayerId || (gameState.status === 'playing' ? gameState.players[gameState.turnIndex]?.id : null);
+      const isTurn = spotlightId === player.id && gameState.status === 'playing';
+
+      const shownCount = visualHandCountOverrides.has(player.id)
+        ? visualHandCountOverrides.get(player.id)
+        : player.hand.length;
+
+      const outerWrap = document.createElement('div');
+      outerWrap.className = 'relative flex flex-col items-center';
+
+      const cardBox = document.createElement('div');
+      cardBox.setAttribute('data-seat-card', player.id);
+      cardBox.className = `flex flex-col items-center p-2.5 md:px-4 md:py-2.5 rounded-2xl backdrop-blur-md border-2 transition-all duration-300 min-w-[126px] max-w-[180px] md:max-w-[230px] ${
         isTurn
-          ? 'bg-amber-400/25 border-amber-300 ring-2 ring-amber-300 shadow-lg shadow-amber-400/20 scale-105'
-          : 'bg-slate-900/80 border-white/15'
+          ? 'bg-amber-400/25 border-amber-300 scale-105 seat-active-spotlight'
+          : 'bg-slate-900/85 border-white/15'
       }`;
 
       const avatarIcon = player.isAI ? 'fa-robot text-amber-300' : 'fa-user text-sky-300';
-      const unoBadge = player.hand.length === 1 && player.saidUno
+      const unoBadge = shownCount === 1 && player.saidUno
         ? `<span class="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full animate-pulse">UNO!</span>`
-        : player.hand.length === 1 && !player.saidUno
-        ? `<span class="bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">剩1張!</span>`
+        : shownCount === 1 && !player.saidUno
+        ? `<span class="bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">剩1張!</span>`
         : '';
 
-      const previewCount = Math.min(player.hand.length, 5);
-      let miniCardsHtml = '';
-      for (let i = 0; i < previewCount; i++) {
-        miniCardsHtml += `<div class="w-4 h-6 md:w-5 md:h-7 rounded bg-gradient-to-br from-slate-800 to-slate-950 border border-red-400 ${i > 0 ? '-ml-2.5' : ''} shadow"></div>`;
+      // 迷你 UNO 卡背扇形（最多渲染 10 張視覺卡背，帶自然扇形角度，超過疊加 +N 標記）
+      const fanCount = Math.min(shownCount, 10);
+      const extraCount = Math.max(0, shownCount - 10);
+      let fanCardsHtml = '';
+      for (let i = 0; i < fanCount; i++) {
+        const mid = (fanCount - 1) / 2;
+        const deg = (i - mid) * (fanCount > 6 ? 4.2 : 6);
+        const yOff = Math.abs(i - mid) * 1.4;
+        fanCardsHtml += `
+          <div style="transform: rotate(${deg.toFixed(1)}deg) translateY(${yOff.toFixed(1)}px);"
+            class="w-5 h-7 md:w-6 md:h-9 rounded-md bg-gradient-to-br from-slate-800 to-slate-950 border border-red-500 ${i > 0 ? '-ml-3 md:-ml-3.5' : ''} shadow-md flex items-center justify-center shrink-0 transition-transform">
+            <div class="w-3.5 h-2 md:w-4 md:h-2.5 rounded-full bg-red-600 border border-yellow-300 transform -rotate-12"></div>
+          </div>
+        `;
+      }
+      if (fanCount === 0) {
+        fanCardsHtml = `<span class="text-[11px] font-black text-emerald-300">✨ 已出完</span>`;
+      } else if (extraCount > 0) {
+        fanCardsHtml += `<span class="ml-1 text-[10px] font-black bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded-md border border-amber-400/40">+${extraCount}</span>`;
       }
 
-      wrapper.innerHTML = `
+      cardBox.innerHTML = `
         <div class="flex items-center gap-1.5 w-full justify-center">
           <i class="fa-solid ${avatarIcon} text-xs md:text-sm"></i>
           <span class="font-black text-xs md:text-sm text-white truncate">${escapeHtml(player.name)}</span>
           ${unoBadge}
         </div>
-        <div class="flex items-center gap-2 mt-1.5">
-          <div class="flex items-center">${miniCardsHtml}</div>
-          <span class="text-xs font-black ${player.hand.length <= 2 ? 'text-red-300' : 'text-amber-300'}">${player.hand.length} 張</span>
+        <div class="flex items-center justify-center gap-2 mt-2">
+          <div data-hand-fan="${escapeHtml(player.id)}" class="flex items-center justify-center py-0.5 px-1 min-h-[32px]">
+            ${fanCardsHtml}
+          </div>
+          <span data-count-badge="${escapeHtml(player.id)}" class="text-xs font-black px-2 py-0.5 rounded-full bg-slate-950/75 border border-white/10 ${shownCount <= 2 ? 'text-red-300 border-red-400/40' : 'text-amber-300'}">${shownCount} 張</span>
         </div>
       `;
-      return wrapper;
+
+      // 依座位方位擺放高對比動作氣泡槽，確保絕不超出螢幕邊緣也不遮擋中央牌堆
+      const bubbleSlot = document.createElement('div');
+      bubbleSlot.setAttribute('data-bubble-for', player.id);
+      if (seatPos === 'top') {
+        bubbleSlot.className = 'mt-1.5 min-h-[26px] flex justify-center z-30 pointer-events-none';
+        outerWrap.appendChild(cardBox);
+        outerWrap.appendChild(bubbleSlot);
+      } else if (seatPos === 'left') {
+        bubbleSlot.className = 'mb-1.5 min-h-[26px] flex justify-start z-30 pointer-events-none';
+        outerWrap.className = 'relative flex flex-col items-start';
+        outerWrap.appendChild(bubbleSlot);
+        outerWrap.appendChild(cardBox);
+      } else {
+        bubbleSlot.className = 'mb-1.5 min-h-[26px] flex justify-end z-30 pointer-events-none';
+        outerWrap.className = 'relative flex flex-col items-end';
+        outerWrap.appendChild(bubbleSlot);
+        outerWrap.appendChild(cardBox);
+      }
+
+      return outerWrap;
     }
 
     function renderGameOverModal() {
@@ -2332,7 +3586,9 @@
       }
 
       preUnoArmed = false;
+      resetPresentationState();
       gameState = buildNewMatchState(players, 'single');
+      lastProcessedEventSeq = gameState.eventSeq || 0;
       switchScreen('single');
       renderGameTable();
       scheduleAiActionsIfNeeded();
@@ -3127,7 +4383,9 @@
       });
 
       preUnoArmed = false;
-      await commitGameState(matchState);
+      resetPresentationState();
+      lastProcessedEventSeq = matchState.eventSeq || 0;
+      await commitGameState(matchState, { preAnimatedUpToSeq: matchState.eventSeq });
     }
 
     async function handlePlayAgain() {
@@ -3148,7 +4406,9 @@
           fillAI: gameState.fillAI
         });
         preUnoArmed = false;
-        await commitGameState(matchState);
+        resetPresentationState();
+        lastProcessedEventSeq = matchState.eventSeq || 0;
+        await commitGameState(matchState, { preAnimatedUpToSeq: matchState.eventSeq });
       }
     }
 
@@ -3265,7 +4525,31 @@
     /* =========================================================================
      * 11. 綁定所有 UI 事件與啟動重連檢測
      * ========================================================================= */
+    function updateSpeedButtonsUI() {
+      document.querySelectorAll('.speed-mode-btn').forEach(btn => {
+        const active = btn.dataset.speed === currentSpeedKey;
+        btn.className = active
+          ? 'speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition bg-amber-400 text-slate-950 shadow'
+          : 'speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white';
+      });
+    }
+
     function bindAllEvents() {
+      updateSpeedButtonsUI();
+
+      // 節奏速度切換按鈕（🐢 慢速 / 🚶 適中 / ⚡ 快速）
+      document.querySelectorAll('.speed-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.speed;
+          if (!SPEED_MULTIPLIERS[mode]) return;
+          currentSpeedKey = mode;
+          safeStorage.set('uno_speed_mode', mode);
+          updateSpeedButtonsUI();
+          const labelMap = { slow: '🐢 慢速模式（細看每個動作）', normal: '🚶 適中模式（預設節奏）', fast: '⚡ 快速模式（暢快節奏）' };
+          showToast(`已切換出牌節奏為：${labelMap[mode]}`, 'info');
+        });
+      });
+
       document.getElementById('btnRandomName').addEventListener('click', () => {
         sfx.cardDraw();
         initDefaultPlayerName();
@@ -3403,7 +4687,7 @@
       document.getElementById('btnLeaveLobby').addEventListener('click', leaveCurrentSession);
 
       // 牌桌內互動按鈕
-      document.getElementById('drawPileCard').addEventListener('click', handleHumanDrawClick);
+      document.getElementById('draw-pile').addEventListener('click', handleHumanDrawClick);
       document.getElementById('btnPlayDrawnCard').addEventListener('click', handlePlayDrawnCardBtn);
       document.getElementById('btnKeepDrawnCard').addEventListener('click', handleKeepDrawnCard);
       document.getElementById('btnShoutUno').addEventListener('click', handleShoutUnoClick);
