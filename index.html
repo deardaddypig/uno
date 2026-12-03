@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>歡樂 UNO 線上對戰</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -16,6 +16,7 @@
 
   <style>
     :root {
+      color-scheme: dark;
       --uno-red: #EF4444;
       --uno-yellow: #F59E0B;
       --uno-green: #10B981;
@@ -29,38 +30,49 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
       margin: 0;
       padding: 0;
       overflow: hidden;
-      background: radial-gradient(circle at center, #134e4a 0%, #064e3b 55%, #022c22 100%);
+      background-color: #04392e;
       color: #fff;
       height: 100dvh;
       width: 100vw;
     }
 
-    /* 桌面細緻格紋裝飾 */
+    /* 桌面細緻格紋與深綠絨布漸層合併（修復 iOS Safari 背景變白問題） */
     .table-felt {
-      background-image: 
+      background-color: #04392e;
+      background-image:
         radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 0),
-        radial-gradient(rgba(0, 0, 0, 0.15) 1px, transparent 0);
-      background-size: 28px 28px;
-      background-position: 0 0, 14px 14px;
+        radial-gradient(rgba(0, 0, 0, 0.16) 1px, transparent 0),
+        radial-gradient(circle at center, #134e4a 0%, #064e3b 55%, #022c22 100%);
+      background-size: 28px 28px, 28px 28px, 100% 100%;
+      background-position: 0 0, 14px 14px, center center;
     }
 
-    /* UNO 卡牌視覺設計 */
+    /* UNO 卡牌視覺設計（針對手機、平板、電腦三段式最佳化尺寸） */
     .uno-card {
       position: relative;
-      width: 84px;
-      height: 126px;
-      border-radius: 12px;
+      width: 72px;
+      height: 108px;
+      border-radius: 10px;
       background: #ffffff;
-      padding: 5px;
+      padding: 4px;
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255,255,255,0.6);
       transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, filter 0.2s ease;
       cursor: pointer;
       flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      .uno-card {
+        width: 84px;
+        height: 126px;
+        border-radius: 12px;
+        padding: 5px;
+      }
     }
 
     @media (min-width: 768px) {
@@ -139,9 +151,15 @@
       position: relative;
       z-index: 2;
       font-weight: 900;
-      font-size: 2.2rem;
+      font-size: 1.85rem;
       line-height: 1;
       filter: drop-shadow(1px 2px 0px rgba(0,0,0,0.2));
+    }
+
+    @media (min-width: 640px) {
+      .center-symbol {
+        font-size: 2.2rem;
+      }
     }
 
     @media (min-width: 768px) {
@@ -155,27 +173,105 @@
       z-index: 3;
       color: #ffffff;
       font-weight: 900;
-      font-size: 0.85rem;
+      font-size: 0.74rem;
       line-height: 1;
       text-shadow: 0 1px 2px rgba(0,0,0,0.5);
     }
-    .corner-tl { top: 5px; left: 6px; }
-    .corner-br { bottom: 5px; right: 6px; transform: rotate(180deg); }
 
-    /* 手牌互動狀態 */
+    @media (min-width: 768px) {
+      .corner-symbol {
+        font-size: 0.85rem;
+      }
+    }
+    .corner-tl { top: 4px; left: 5px; }
+    .corner-br { bottom: 4px; right: 5px; transform: rotate(180deg); }
+
+    /* 手牌互動狀態（區分滑鼠懸停與手機觸控，避免手機點擊後卡住懸浮） */
     .playable-card {
-      transform: translateY(-12px);
-      box-shadow: 0 12px 24px rgba(0,0,0,0.5), 0 0 16px rgba(253, 224, 71, 0.85);
+      transform: translateY(-9px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.5), 0 0 14px rgba(253, 224, 71, 0.85);
       z-index: 10;
     }
-    .playable-card:hover {
-      transform: translateY(-28px) scale(1.09) !important;
-      box-shadow: 0 18px 32px rgba(0,0,0,0.6), 0 0 22px rgba(253, 224, 71, 1);
-      z-index: 40 !important;
+    @media (min-width: 768px) {
+      .playable-card {
+        transform: translateY(-12px);
+      }
+    }
+    @media (hover: hover) {
+      .playable-card:hover {
+        transform: translateY(-28px) scale(1.09) !important;
+        box-shadow: 0 18px 32px rgba(0,0,0,0.6), 0 0 22px rgba(253, 224, 71, 1);
+        z-index: 40 !important;
+      }
+    }
+    .playable-card:active {
+      transform: translateY(-16px) scale(1.04);
     }
     .unplayable-card {
       filter: brightness(0.62) saturate(0.8);
       cursor: not-allowed;
+    }
+
+    /* ==================== 響應式牌桌網格系統（手機上排對手弧形列、電腦四方桌） ==================== */
+    #tableArena {
+      display: grid;
+      width: 100%;
+      flex: 1 1 0%;
+      min-height: 0;
+      gap: 0.35rem;
+      align-items: center;
+    }
+    #seatLeft { grid-area: left; }
+    #seatTop { grid-area: top; }
+    #seatRight { grid-area: right; }
+    #centerTableArea { grid-area: center; }
+
+    @media (max-width: 767px) {
+      #tableArena[data-opp-count="1"] {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+          "top"
+          "center";
+      }
+      #tableArena[data-opp-count="1"] #seatLeft,
+      #tableArena[data-opp-count="1"] #seatRight {
+        display: none;
+      }
+
+      #tableArena[data-opp-count="2"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+          "left right"
+          "center center";
+      }
+      #tableArena[data-opp-count="2"] #seatTop {
+        display: none;
+      }
+
+      #tableArena[data-opp-count="3"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+          "left top right"
+          "center center center";
+      }
+      #tableArena[data-opp-count="3"] #seatLeft,
+      #tableArena[data-opp-count="3"] #seatRight {
+        transform: translateY(6px);
+      }
+    }
+
+    @media (min-width: 768px) {
+      #tableArena {
+        grid-template-columns: minmax(160px, 215px) minmax(0, 1fr) minmax(160px, 215px);
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+          "top top top"
+          "left center right";
+        gap: 0.5rem;
+      }
     }
 
     /* ==================== 升級：3D 翻面飛牌與動態回饋系統 ==================== */
@@ -324,40 +420,40 @@
 </head>
 <body class="table-felt select-none">
 
-  <!-- 頂部導覽控制列 -->
-  <header class="fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-3 py-2 md:px-6 md:py-3 pointer-events-none">
-    <div class="flex items-center gap-2 pointer-events-auto">
-      <div class="bg-gradient-to-br from-red-500 via-yellow-400 to-amber-500 p-0.5 rounded-2xl shadow-lg">
-        <div class="bg-slate-900/90 px-3 py-1.5 rounded-2xl flex items-center gap-2">
-          <span class="font-black text-xl tracking-wider bg-gradient-to-r from-red-400 via-yellow-300 to-green-400 bg-clip-text text-transparent">UNO!</span>
-          <span id="headerModeBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-600/80 text-emerald-100 hidden">單人對戰</span>
+  <!-- 頂部導覽控制列（針對手機窄螢幕防折行、防溢出最佳化） -->
+  <header class="fixed top-0 left-0 right-0 z-40 h-12 md:h-14 flex items-center justify-between px-2.5 md:px-6 pointer-events-none bg-gradient-to-b from-slate-950/70 to-transparent">
+    <div class="flex items-center gap-1.5 md:gap-2 pointer-events-auto shrink-0">
+      <div class="bg-gradient-to-br from-red-500 via-yellow-400 to-amber-500 p-0.5 rounded-xl md:rounded-2xl shadow-lg shrink-0">
+        <div class="bg-slate-900/95 px-2.5 py-1 md:px-3 md:py-1.5 rounded-xl md:rounded-2xl flex items-center gap-2 whitespace-nowrap">
+          <span class="font-black text-base md:text-xl tracking-wider bg-gradient-to-r from-red-400 via-yellow-300 to-green-400 bg-clip-text text-transparent">UNO!</span>
+          <span id="headerModeBadge" class="hidden md:inline-block text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-600/80 text-emerald-100 whitespace-nowrap">單人對戰</span>
         </div>
       </div>
-      <button id="btnLeaveGame" class="hidden bg-slate-800/90 hover:bg-red-600/90 text-white text-xs md:text-sm font-bold px-3 py-2 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1.5">
+      <button id="btnLeaveGame" class="hidden bg-slate-800/95 hover:bg-red-600/90 text-white text-xs md:text-sm font-bold px-2.5 py-1.5 md:px-3 md:py-2 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1 whitespace-nowrap shrink-0">
         <i class="fa-solid fa-right-from-bracket"></i>
-        <span>離開牌局</span>
+        <span>離開<span class="hidden sm:inline">牌局</span></span>
       </button>
     </div>
 
-    <div class="flex items-center gap-1.5 md:gap-2 pointer-events-auto">
-      <!-- 升級：遊戲出牌節奏速度切換器 -->
-      <div id="speedControlGroup" class="hidden items-center bg-slate-900/90 p-1 rounded-xl border border-white/15 shadow-lg">
-        <span class="hidden lg:inline text-[11px] font-bold text-slate-400 px-2">節奏</span>
-        <button data-speed="slow" class="speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white" title="慢速（1.45倍時長，仔細觀察動作）">🐢 慢速</button>
-        <button data-speed="normal" class="speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition bg-amber-400 text-slate-950 shadow" title="適中（預設舒適節奏）">🚶 適中</button>
-        <button data-speed="fast" class="speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white" title="快速（0.55倍老手快節奏）">⚡ 快速</button>
+    <div class="flex items-center gap-1 md:gap-2 pointer-events-auto shrink-0">
+      <!-- 遊戲出牌節奏速度切換器（手機精簡單行、桌機完整文字） -->
+      <div id="speedControlGroup" class="hidden items-center bg-slate-900/95 p-0.5 md:p-1 rounded-xl border border-white/15 shadow-lg shrink-0">
+        <span class="hidden lg:inline text-[11px] font-bold text-slate-400 px-2 whitespace-nowrap">節奏</span>
+        <button data-speed="slow" class="speed-mode-btn px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white whitespace-nowrap" title="慢速（1.45倍時長，仔細觀察動作）">🐢<span class="sm:hidden">慢</span><span class="hidden sm:inline"> 慢速</span></button>
+        <button data-speed="normal" class="speed-mode-btn px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition bg-amber-400 text-slate-950 shadow whitespace-nowrap" title="適中（預設舒適節奏）">🚶<span class="sm:hidden">中</span><span class="hidden sm:inline"> 適中</span></button>
+        <button data-speed="fast" class="speed-mode-btn px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white whitespace-nowrap" title="快速（0.55倍老手快節奏）">⚡<span class="sm:hidden">快</span><span class="hidden sm:inline"> 快速</span></button>
       </div>
 
-      <button id="btnToggleHistory" class="hidden bg-slate-800/90 hover:bg-slate-700 text-emerald-300 px-2.5 md:px-3 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1.5 text-xs md:text-sm font-bold" title="出牌紀錄">
-        <i class="fa-solid fa-clock-rotate-left text-base"></i>
-        <span class="hidden sm:inline">出牌紀錄</span>
+      <button id="btnToggleHistory" class="hidden bg-slate-800/95 hover:bg-slate-700 text-emerald-300 w-8 h-8 md:w-auto md:px-3 md:h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center justify-center gap-1.5 text-xs md:text-sm font-bold whitespace-nowrap shrink-0" title="出牌紀錄">
+        <i class="fa-solid fa-clock-rotate-left text-sm md:text-base"></i>
+        <span class="hidden md:inline">出牌紀錄</span>
       </button>
-      <button id="btnSoundToggle" class="bg-slate-800/90 hover:bg-slate-700 text-amber-300 w-10 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center justify-center" title="音效開關">
-        <i id="iconSound" class="fa-solid fa-volume-high text-lg"></i>
+      <button id="btnSoundToggle" class="bg-slate-800/95 hover:bg-slate-700 text-amber-300 w-8 h-8 md:w-10 md:h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center justify-center shrink-0" title="音效開關">
+        <i id="iconSound" class="fa-solid fa-volume-high text-sm md:text-lg"></i>
       </button>
-      <button id="btnRules" class="bg-slate-800/90 hover:bg-slate-700 text-sky-300 px-2.5 md:px-3 h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center gap-1.5 text-xs md:text-sm font-bold">
-        <i class="fa-solid fa-circle-question text-base"></i>
-        <span class="hidden sm:inline">規則說明</span>
+      <button id="btnRules" class="bg-slate-800/95 hover:bg-slate-700 text-sky-300 w-8 h-8 md:w-auto md:px-3 md:h-10 rounded-xl border border-white/15 shadow-lg transition flex items-center justify-center gap-1.5 text-xs md:text-sm font-bold whitespace-nowrap shrink-0" title="規則說明">
+        <i class="fa-solid fa-circle-question text-sm md:text-base"></i>
+        <span class="hidden md:inline">規則說明</span>
       </button>
     </div>
   </header>
@@ -390,8 +486,8 @@
         </label>
         <div class="flex gap-2">
           <input id="inputPlayerName" type="text" maxlength="14" placeholder="請輸入暱稱..."
-            class="w-full bg-slate-800/90 border border-slate-600 focus:border-amber-400 rounded-xl px-4 py-3 text-white font-bold outline-none transition" />
-          <button id="btnRandomName" class="bg-slate-700 hover:bg-slate-600 px-3.5 rounded-xl text-amber-300 transition" title="隨機產生趣味暱稱">
+            class="w-full bg-slate-800/90 border border-slate-600 focus:border-amber-400 rounded-xl px-4 py-2.5 text-base text-white font-bold outline-none transition" />
+          <button id="btnRandomName" class="bg-slate-700 hover:bg-slate-600 px-3.5 rounded-xl text-amber-300 transition shrink-0" title="隨機產生趣味暱稱">
             <i class="fa-solid fa-dice text-lg"></i>
           </button>
         </div>
@@ -407,7 +503,7 @@
         <div class="bg-slate-800/75 border border-white/10 rounded-2xl p-4 hover:border-amber-400/50 transition">
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-xl">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-xl shrink-0">
                 <i class="fa-solid fa-robot"></i>
               </div>
               <div>
@@ -417,15 +513,17 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-1.5 bg-slate-900/80 p-1.5 rounded-xl border border-slate-700">
-              <span class="text-xs text-slate-300 px-2 font-bold">電腦人數</span>
-              <button data-ai="1" class="ai-count-btn px-3 py-1.5 rounded-lg text-xs font-black transition bg-slate-700 text-slate-300">1 位</button>
-              <button data-ai="2" class="ai-count-btn px-3 py-1.5 rounded-lg text-xs font-black transition bg-slate-700 text-slate-300">2 位</button>
-              <button data-ai="3" class="ai-count-btn px-3 py-1.5 rounded-lg text-xs font-black transition bg-amber-500 text-slate-950 shadow">3 位</button>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <div class="flex items-center justify-between sm:justify-start gap-1 bg-slate-900/80 p-1.5 rounded-xl border border-slate-700">
+              <span class="text-xs text-slate-300 px-2 font-bold whitespace-nowrap">電腦人數</span>
+              <div class="flex items-center gap-1">
+                <button data-ai="1" class="ai-count-btn px-2.5 py-1.5 rounded-lg text-xs font-black transition bg-slate-700 text-slate-300 whitespace-nowrap">1 位</button>
+                <button data-ai="2" class="ai-count-btn px-2.5 py-1.5 rounded-lg text-xs font-black transition bg-slate-700 text-slate-300 whitespace-nowrap">2 位</button>
+                <button data-ai="3" class="ai-count-btn px-2.5 py-1.5 rounded-lg text-xs font-black transition bg-amber-500 text-slate-950 shadow whitespace-nowrap">3 位</button>
+              </div>
             </div>
 
-            <button id="btnStartSingle" class="flex-1 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black py-3 px-4 rounded-xl shadow-lg shadow-orange-500/20 active:scale-95 transition flex items-center justify-center gap-2">
+            <button id="btnStartSingle" class="flex-1 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black py-2.5 sm:py-3 px-4 rounded-xl shadow-lg shadow-orange-500/20 active:scale-95 transition flex items-center justify-center gap-2 whitespace-nowrap">
               <i class="fa-solid fa-play"></i>
               <span>立即開局</span>
             </button>
@@ -456,9 +554,9 @@
           </div>
 
           <div class="flex gap-2">
-            <input id="inputRoomCode" type="text" maxlength="6" placeholder="輸入 6 碼房間代碼..."
-              class="flex-1 bg-slate-900/90 border border-slate-700 focus:border-sky-400 uppercase tracking-widest font-mono text-center rounded-xl px-3 py-2 text-sm text-white font-bold outline-none" />
-            <button id="btnJoinRoom" class="bg-slate-700 hover:bg-sky-600 text-white font-bold px-4 py-2 rounded-xl transition text-sm">
+            <input id="inputRoomCode" type="text" maxlength="6" placeholder="輸入 6 碼房號..."
+              class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 focus:border-sky-400 uppercase tracking-widest font-mono text-center rounded-xl px-3 py-2 text-base text-white font-bold outline-none" />
+            <button id="btnJoinRoom" class="bg-slate-700 hover:bg-sky-600 text-white font-bold px-4 py-2 rounded-xl transition text-sm whitespace-nowrap shrink-0">
               加入房間
             </button>
           </div>
@@ -556,122 +654,121 @@
   </section>
 
   <!-- ==================== 3. 遊戲主牌桌畫面 ==================== -->
-  <section id="screenGame" class="hidden w-full h-full relative flex flex-col justify-between pt-14 pb-2 px-2 md:px-6 overflow-hidden">
+  <section id="screenGame" class="hidden w-full h-full relative flex flex-col justify-between pt-12 md:pt-14 pb-[max(0.4rem,env(safe-area-inset-bottom))] px-2 md:px-6 overflow-hidden">
 
-    <!-- 對手上家區（上方對手） -->
-    <div id="seatTop" class="w-full flex justify-center items-start z-20 min-h-[92px] pointer-events-auto"></div>
-
-    <!-- 中間區域：左側對手 + 中央牌桌 + 右側對手 -->
-    <div class="flex-1 w-full flex items-center justify-between relative my-0.5">
+    <!-- 響應式牌桌競技區：手機自動將 1~3 位對手排於上方弧形列，桌機自動切換為四方牌桌 -->
+    <div id="tableArena" data-opp-count="3">
       <!-- 左側對手 -->
-      <div id="seatLeft" class="z-20 flex items-center justify-start min-w-[92px] md:min-w-[165px]"></div>
+      <div id="seatLeft" class="z-20 flex items-start md:items-center justify-center md:justify-start"></div>
 
-      <!-- 中央牌桌核心 -->
-      <div class="flex-1 flex flex-col items-center justify-center relative z-10">
-        <!-- 旋轉方向光環 -->
-        <div id="directionRing" class="w-52 h-52 sm:w-64 sm:h-64 md:w-76 md:h-76 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center relative pointer-events-none spin-cw transition-colors duration-500">
-          <i id="dirIcon1" class="fa-solid fa-rotate-right absolute -top-3 text-white/60 text-xl bg-emerald-950/90 px-1.5 rounded-full"></i>
-          <i id="dirIcon2" class="fa-solid fa-rotate-right absolute -bottom-3 text-white/60 text-xl bg-emerald-950/90 px-1.5 rounded-full transform rotate-180"></i>
+      <!-- 上方對手 -->
+      <div id="seatTop" class="z-20 flex items-start justify-center"></div>
+
+      <!-- 右側對手 -->
+      <div id="seatRight" class="z-20 flex items-start md:items-center justify-center md:justify-end"></div>
+
+      <!-- 中央牌桌核心（獨立佔據完整寬度，絕不與左右對手重疊） -->
+      <div id="centerTableArea" class="flex flex-col items-center justify-center relative z-10 py-1">
+        <!-- 目前生效顏色與方向標籤（置於方向環上方，單行不折行） -->
+        <div id="colorStatusPill" class="relative z-20 flex items-center gap-2 mb-2 bg-slate-900/95 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/20 shadow-lg whitespace-nowrap transition-transform duration-300">
+          <span id="currentColorDot" class="w-3.5 h-3.5 md:w-4 md:h-4 rounded-full bg-red-500 ring-2 ring-white shadow shrink-0"></span>
+          <span id="currentColorText" class="text-xs md:text-sm font-black tracking-wide text-white whitespace-nowrap">目前顏色：紅色</span>
+          <span class="text-slate-500">|</span>
+          <span id="directionText" class="text-xs font-bold text-amber-300 flex items-center gap-1 whitespace-nowrap">
+            <i class="fa-solid fa-arrow-rotate-right"></i>順時針
+          </span>
         </div>
 
-        <!-- 中央抽牌堆與棄牌堆（絕對定位疊在方向環中央） -->
-        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <!-- 目前生效顏色與方向標籤（位於牌堆上方，不擋飛牌） -->
-          <div id="colorStatusPill" class="flex items-center gap-2 mb-2.5 bg-slate-900/90 backdrop-blur-md px-3.5 py-1 rounded-full border border-white/15 shadow-lg pointer-events-auto transition-transform duration-300">
-            <span id="currentColorDot" class="w-4 h-4 rounded-full bg-red-500 ring-2 ring-white shadow"></span>
-            <span id="currentColorText" class="text-xs md:text-sm font-black tracking-wide text-white">目前顏色：紅色</span>
-            <span class="text-slate-500">|</span>
-            <span id="directionText" class="text-xs font-bold text-amber-300 flex items-center gap-1">
-              <i class="fa-solid fa-arrow-rotate-right"></i>順時針
-            </span>
+        <!-- 抽牌堆與棄牌堆外框（旋轉方向光環嚴格置於 z-0 底層背景，不壓字） -->
+        <div class="relative flex items-center justify-center py-1.5 px-4">
+          <div id="directionRing" class="absolute w-40 h-40 sm:w-52 sm:h-52 md:w-64 md:h-64 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center pointer-events-none spin-cw transition-colors duration-500 z-0 opacity-65">
+            <i id="dirIcon1" class="fa-solid fa-rotate-right absolute -top-2.5 text-white/75 text-sm md:text-lg bg-emerald-950/90 px-1 rounded-full"></i>
+            <i id="dirIcon2" class="fa-solid fa-rotate-right absolute -bottom-2.5 text-white/75 text-sm md:text-lg bg-emerald-950/90 px-1 rounded-full transform rotate-180"></i>
           </div>
 
           <!-- 抽牌堆 (#draw-pile) & 棄牌堆 (#discard-pile) -->
-          <div class="flex items-center gap-5 md:gap-9 pointer-events-auto">
+          <div class="relative z-10 flex items-center gap-6 sm:gap-8 md:gap-10 pointer-events-auto">
             <!-- 抽牌堆 -->
             <div class="flex flex-col items-center relative" id="draw-pile-wrap">
               <div id="draw-pile" class="uno-card card-back group hover:scale-105 active:scale-95 transition relative" title="點擊抽一張牌">
                 <div class="uno-card-inner">
                   <div class="uno-oval"></div>
-                  <span class="relative z-10 font-black italic text-xl md:text-2xl text-yellow-300 tracking-tighter transform -rotate-12 drop-shadow">UNO</span>
+                  <span class="relative z-10 font-black italic text-lg sm:text-xl md:text-2xl text-yellow-300 tracking-tighter transform -rotate-12 drop-shadow">UNO</span>
                 </div>
                 <!-- 牌堆厚度裝飾 -->
-                <div class="absolute -bottom-1.5 -right-1.5 w-full h-full rounded-xl bg-slate-300 -z-10 border border-slate-400"></div>
-                <div class="absolute -bottom-3 -right-3 w-full h-full rounded-xl bg-slate-400 -z-20 border border-slate-500"></div>
+                <div class="absolute -bottom-1 -right-1 md:-bottom-1.5 md:-right-1.5 w-full h-full rounded-xl bg-slate-300 -z-10 border border-slate-400"></div>
+                <div class="absolute -bottom-2 -right-2 md:-bottom-3 md:-right-3 w-full h-full rounded-xl bg-slate-400 -z-20 border border-slate-500"></div>
                 <!-- 可抽牌提示光圈 -->
                 <div id="drawPileHighlight" class="hidden absolute -inset-1.5 rounded-2xl border-2 border-amber-300 animate-pulse pointer-events-none"></div>
               </div>
-              <span id="drawPileCount" class="mt-2.5 text-[11px] md:text-xs font-bold bg-slate-900/80 px-2.5 py-0.5 rounded-full text-slate-200 border border-white/10">牌庫 80 張</span>
+              <span id="drawPileCount" class="mt-2 text-[11px] md:text-xs font-bold bg-slate-900/95 px-2.5 py-0.5 rounded-full text-slate-200 border border-white/15 shadow whitespace-nowrap">牌庫 80 張</span>
             </div>
 
             <!-- 棄牌堆 -->
             <div class="flex flex-col items-center relative">
-              <div id="discard-pile" class="relative w-[84px] h-[126px] md:w-[98px] md:h-[146px] flex items-center justify-center">
+              <div id="discard-pile" class="relative w-[72px] h-[108px] sm:w-[84px] sm:h-[126px] md:w-[98px] md:h-[146px] flex items-center justify-center">
                 <!-- 動態渲染棄牌堆頂牌 -->
               </div>
-              <span id="turnStatusText" class="mt-2.5 text-[11px] md:text-xs font-black bg-amber-400 text-slate-950 px-3 py-0.5 rounded-full shadow">準備出牌</span>
+              <span id="turnStatusText" class="mt-2 text-[11px] md:text-xs font-black bg-amber-400 text-slate-950 px-2.5 md:px-3 py-0.5 rounded-full shadow whitespace-nowrap">準備出牌</span>
             </div>
           </div>
+        </div>
 
-          <!-- 最新出牌紀錄 Action Log（置於牌堆下方） -->
-          <div id="actionLogBar" class="mt-2.5 text-xs text-emerald-100/95 bg-slate-950/75 px-3.5 py-1 rounded-full border border-white/15 max-w-[300px] sm:max-w-md truncate shadow">
-            歡迎來到歡樂 UNO！牌局即將開始
-          </div>
+        <!-- 最新出牌紀錄 Action Log（置於牌堆下方，清晰不裁切） -->
+        <div id="actionLogBar" class="relative z-20 mt-1.5 text-[11px] md:text-xs text-emerald-100 bg-slate-950/85 px-3.5 py-1 rounded-full border border-white/15 max-w-[92vw] sm:max-w-md truncate shadow">
+          歡迎來到歡樂 UNO！牌局即將開始
         </div>
       </div>
-
-      <!-- 右側對手 -->
-      <div id="seatRight" class="z-20 flex items-center justify-end min-w-[92px] md:min-w-[165px]"></div>
     </div>
 
     <!-- 浮動互動按鈕列（喊 UNO！／抓包！／抽牌後立即打出選擇） -->
-    <div class="relative z-30 flex flex-wrap items-center justify-center gap-3 min-h-[42px] my-0.5">
+    <div class="relative z-30 flex flex-wrap items-center justify-center gap-2 min-h-[34px] my-0.5">
       <!-- 抽到可出的牌時：選擇立即打出或保留 -->
-      <div id="drawnPlayChoiceBox" class="hidden items-center gap-2.5 bg-slate-900/95 border-2 border-amber-400 px-4 py-2 rounded-2xl shadow-2xl">
-        <span class="text-xs md:text-sm font-bold text-amber-200">剛抽到的牌可以打出！要出牌嗎？</span>
-        <button id="btnPlayDrawnCard" class="bg-gradient-to-r from-emerald-400 to-green-600 hover:from-emerald-300 hover:to-green-500 text-slate-950 font-black text-xs md:text-sm px-3.5 py-1.5 rounded-xl shadow transition">
+      <div id="drawnPlayChoiceBox" class="hidden items-center gap-2 bg-slate-900/95 border-2 border-amber-400 px-3 py-1.5 rounded-2xl shadow-2xl max-w-[95vw]">
+        <span class="text-xs md:text-sm font-bold text-amber-200 whitespace-nowrap">抽到可出牌！</span>
+        <button id="btnPlayDrawnCard" class="bg-gradient-to-r from-emerald-400 to-green-600 hover:from-emerald-300 hover:to-green-500 text-slate-950 font-black text-xs md:text-sm px-3 py-1 rounded-xl shadow transition whitespace-nowrap">
           立即打出
         </button>
-        <button id="btnKeepDrawnCard" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs md:text-sm px-3.5 py-1.5 rounded-xl transition">
-          保留並結束回合
+        <button id="btnKeepDrawnCard" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs md:text-sm px-3 py-1 rounded-xl transition whitespace-nowrap">
+          保留結束
         </button>
       </div>
 
       <!-- 喊 UNO 按鈕 -->
-      <button id="btnShoutUno" class="hidden uno-shout-btn bg-gradient-to-r from-red-600 via-amber-500 to-yellow-400 text-slate-950 font-black text-base md:text-lg px-6 py-2 rounded-full border-2 border-white shadow-2xl tracking-wider">
+      <button id="btnShoutUno" class="hidden uno-shout-btn bg-gradient-to-r from-red-600 via-amber-500 to-yellow-400 text-slate-950 font-black text-sm md:text-lg px-5 py-1.5 rounded-full border-2 border-white shadow-2xl tracking-wider whitespace-nowrap">
         <i class="fa-solid fa-bullhorn mr-1"></i>喊 UNO！
       </button>
 
       <!-- 抓包未喊 UNO 按鈕容器 -->
-      <div id="catchButtonsContainer" class="flex flex-wrap gap-2"></div>
+      <div id="catchButtonsContainer" class="flex flex-wrap justify-center gap-2"></div>
     </div>
 
     <!-- 底部玩家自己區域與手牌列 -->
-    <div class="w-full z-20 flex flex-col items-center relative" id="mySeatArea">
-      <!-- 自己的動作氣泡容器 -->
-      <div id="myActionBubbleSlot" class="min-h-[28px] mb-1 flex items-center justify-center pointer-events-none"></div>
+    <div class="w-full z-20 flex flex-col items-center relative shrink-0" id="mySeatArea">
+      <!-- 自己的動作氣泡容器（浮動於名牌上方，不推擠版面） -->
+      <div id="myActionBubbleSlot" class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-40 flex items-center justify-center pointer-events-none"></div>
 
-      <!-- 自己的資訊列 -->
-      <div id="myPlayerBadge" class="flex items-center gap-3 bg-slate-900/85 backdrop-blur-md px-4 py-1.5 rounded-2xl border border-white/15 mb-1 shadow-lg transition-all">
-        <div class="flex items-center gap-2">
-          <span id="myTurnIndicator" class="w-2.5 h-2.5 rounded-full bg-emerald-400 hidden"></span>
-          <span id="myNameLabel" class="font-black text-sm md:text-base text-white">玩家</span>
-          <span id="myUnoTag" class="hidden text-[11px] font-black bg-red-600 text-white px-2 py-0.5 rounded-full animate-bounce">UNO!</span>
+      <!-- 自己的資訊列（高對比深色底，任何模式皆清晰可讀） -->
+      <div id="myPlayerBadge" class="flex items-center gap-2.5 bg-slate-900/95 backdrop-blur-md px-3.5 py-1 rounded-2xl border border-white/20 mb-0.5 shadow-lg transition-all whitespace-nowrap">
+        <div class="flex items-center gap-1.5">
+          <span id="myTurnIndicator" class="w-2.5 h-2.5 rounded-full bg-emerald-400 hidden shrink-0"></span>
+          <span id="myNameLabel" class="font-black text-xs md:text-base text-white">玩家</span>
+          <span id="myUnoTag" class="hidden text-[10px] md:text-xs font-black bg-red-600 text-white px-2 py-0.5 rounded-full animate-bounce">UNO!</span>
         </div>
-        <span class="text-xs text-slate-400">|</span>
-        <span id="myCardCountLabel" class="text-xs font-bold text-amber-300">手牌 7 張</span>
+        <span class="text-xs text-slate-500">|</span>
+        <span id="myCardCountLabel" class="text-xs font-bold text-amber-300 whitespace-nowrap">手牌 7 張</span>
       </div>
 
-      <!-- 玩家手牌橫向捲動／扇形展開容器 -->
-      <div class="w-full max-w-5xl overflow-x-auto pb-2 pt-6 px-4 flex justify-start md:justify-center">
-        <div id="myHandContainer" class="flex items-center justify-center min-h-[132px] md:min-h-[154px] mx-auto">
+      <!-- 玩家手牌橫向捲動／扇形展開容器（支援超多張手牌左右完整滑動） -->
+      <div class="w-full max-w-5xl overflow-x-auto pb-1 pt-3.5 md:pt-5 px-2 flex justify-start">
+        <div id="myHandContainer" class="flex items-center justify-center min-h-[112px] sm:min-h-[130px] md:min-h-[152px] w-max mx-auto px-2">
           <!-- 動態產生玩家自己的手牌 -->
         </div>
       </div>
     </div>
 
     <!-- 可收合的即時出牌紀錄側欄 -->
-    <aside id="historyDrawer" class="hidden fixed right-3 top-16 bottom-24 w-72 max-w-[85vw] bg-slate-900/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl z-40 flex flex-col overflow-hidden">
+    <aside id="historyDrawer" class="hidden fixed right-2.5 md:right-3 top-14 md:top-16 bottom-24 w-72 max-w-[88vw] bg-slate-900/95 backdrop-blur-xl border border-white/20 rounded-2xl shadow-2xl z-40 flex flex-col overflow-hidden">
       <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/80">
         <span class="font-black text-sm text-emerald-300 flex items-center gap-1.5">
           <i class="fa-solid fa-list-ul"></i>即時出牌紀錄
@@ -686,7 +783,7 @@
     </aside>
 
     <!-- 上方特效橫幅容器（置於上方安全高度，絕不遮擋桌面中央抽牌／出牌飛行軌跡） -->
-    <div id="centerBannerContainer" class="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center overflow-visible"></div>
+    <div id="centerBannerContainer" class="pointer-events-none fixed inset-x-0 top-14 md:top-16 z-50 flex justify-center overflow-visible"></div>
   </section>
 
   <!-- 真實飛牌與 3D 翻牌全螢幕動畫塗層 (#fx-card-layer) -->
@@ -804,7 +901,7 @@
   </div>
 
   <!-- 右上／頂部輕量 Toast 通知容器 -->
-  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed top-14 md:top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-[92vw] max-w-sm"></div>
 
   <!-- ==================== 遊戲核心與三層自動降級連線系統 ==================== -->
   <script type="module">
@@ -1003,8 +1100,8 @@
       blue: 'border-blue-400/50'
     };
 
-    const AI_NAMES = ['木村 AI', '我係你媽媽 AI', '社會大學博士 AI', '小丸子 AI', '誠誠 AI'];
-    const FUNNY_PLAYER_NAMES = ['天邊一片雲', '如花', '幸運星', 'UNO神', '勝利達人', 'UNO小天才'];
+    const AI_NAMES = ['木村 AI', '我係你媽 AI', '社會博士 AI', '小丸子 AI', '誠誠 AI'];
+    const FUNNY_PLAYER_NAMES = ['天邊一片雲', '如花', '幸運星', 'UNO神', '蛋糕王子', '小天才'];
     const PEER_PREFIX = 'uno-hk-2026-';
     const PUBLIC_MATCH_CODE = 'PUBLIC1';
     const ICE_SERVERS = [
@@ -1230,7 +1327,7 @@
         } else {
           const cls = getBubbleStyleClasses(info.style);
           slot.innerHTML = `
-            <div class="action-bubble px-3 py-1 rounded-full border-2 shadow-xl text-xs md:text-sm font-black whitespace-nowrap ${cls}">
+            <div class="action-bubble px-2.5 md:px-3 py-1 rounded-full border-2 shadow-2xl text-[11px] md:text-sm font-black whitespace-nowrap max-w-[84vw] truncate ${cls}">
               ${escapeHtml(info.text)}
             </div>
           `;
@@ -1247,7 +1344,7 @@
         } else {
           const cls = getBubbleStyleClasses(info.style);
           mySlot.innerHTML = `
-            <div class="action-bubble px-3.5 py-1 rounded-full border-2 shadow-xl text-xs md:text-sm font-black whitespace-nowrap ${cls}">
+            <div class="action-bubble px-3 py-1 rounded-full border-2 shadow-2xl text-xs md:text-sm font-black whitespace-nowrap max-w-[88vw] truncate ${cls}">
               ${escapeHtml(info.text)}
             </div>
           `;
@@ -1769,7 +1866,7 @@
         blue: 'from-sky-400 via-blue-500 to-indigo-600',
         amber: 'from-amber-300 via-yellow-400 to-red-500'
       };
-      banner.className = `effect-banner absolute left-1/2 top-0 font-black text-xl sm:text-2xl md:text-3xl italic tracking-wider px-5 md:px-7 py-2 rounded-2xl bg-gradient-to-r ${gradients[colorTheme] || gradients.amber} text-slate-950 border-2 border-white shadow-2xl whitespace-nowrap`;
+      banner.className = `effect-banner absolute left-1/2 top-0 font-black text-base sm:text-2xl md:text-3xl italic tracking-wider px-4 sm:px-6 md:px-7 py-1.5 md:py-2 rounded-2xl bg-gradient-to-r ${gradients[colorTheme] || gradients.amber} text-slate-950 border-2 border-white shadow-2xl whitespace-nowrap max-w-[92vw] truncate`;
       banner.textContent = text;
       container.appendChild(banner);
       setTimeout(() => banner.remove(), 1550);
@@ -3224,16 +3321,16 @@
       // 支援動畫途中的顏色與棄牌頂牌覆寫，確保卡片飛抵棄牌堆前不會提早暴雷閃過！
       const cColor = visualColorOverride || gameState.currentColor || 'red';
       const dot = document.getElementById('currentColorDot');
-      dot.className = `w-4 h-4 rounded-full ring-2 ring-white shadow ${COLOR_DOT_CLASSES[cColor] || 'bg-red-500'}`;
+      dot.className = `w-3.5 h-3.5 md:w-4 md:h-4 rounded-full ring-2 ring-white shadow shrink-0 ${COLOR_DOT_CLASSES[cColor] || 'bg-red-500'}`;
       document.getElementById('currentColorText').textContent = `目前顏色：${COLOR_NAMES[cColor] || '紅色'}`;
 
       const ring = document.getElementById('directionRing');
       const isCW = gameState.direction === 1;
-      ring.className = `w-52 h-52 sm:w-64 sm:h-64 md:w-76 md:h-76 rounded-full border-4 border-dashed flex items-center justify-center relative pointer-events-none transition-colors duration-500 ${isCW ? 'spin-cw' : 'spin-ccw'} ${RING_BORDER_CLASSES[cColor] || 'border-white/30'}`;
+      ring.className = `absolute w-40 h-40 sm:w-52 sm:h-52 md:w-64 md:h-64 rounded-full border-4 border-dashed flex items-center justify-center pointer-events-none transition-colors duration-500 z-0 opacity-65 ${isCW ? 'spin-cw' : 'spin-ccw'} ${RING_BORDER_CLASSES[cColor] || 'border-white/30'}`;
 
       const iconClass = isCW ? 'fa-rotate-right' : 'fa-rotate-left';
-      document.getElementById('dirIcon1').className = `fa-solid ${iconClass} absolute -top-3 text-white/80 text-xl bg-emerald-950/90 px-1.5 rounded-full`;
-      document.getElementById('dirIcon2').className = `fa-solid ${iconClass} absolute -bottom-3 text-white/80 text-xl bg-emerald-950/90 px-1.5 rounded-full transform rotate-180`;
+      document.getElementById('dirIcon1').className = `fa-solid ${iconClass} absolute -top-2.5 text-white/80 text-sm md:text-lg bg-emerald-950/90 px-1 rounded-full`;
+      document.getElementById('dirIcon2').className = `fa-solid ${iconClass} absolute -bottom-2.5 text-white/80 text-sm md:text-lg bg-emerald-950/90 px-1 rounded-full transform rotate-180`;
       document.getElementById('directionText').innerHTML = isCW
         ? `<i class="fa-solid fa-arrow-rotate-right"></i>順時針`
         : `<i class="fa-solid fa-arrow-rotate-left"></i>逆時針`;
@@ -3275,6 +3372,11 @@
         relativeOpponents.push({ player: players[pIdx], absIndex: pIdx });
       }
 
+      const tableArena = document.getElementById('tableArena');
+      if (tableArena) {
+        tableArena.setAttribute('data-opp-count', String(Math.max(1, Math.min(3, relativeOpponents.length))));
+      }
+
       const seatTop = document.getElementById('seatTop');
       const seatLeft = document.getElementById('seatLeft');
       const seatRight = document.getElementById('seatRight');
@@ -3301,13 +3403,13 @@
       const turnStatus = document.getElementById('turnStatusText');
       if (gameState.status === 'finished' && !isAnimatingSequence) {
         turnStatus.textContent = `🏆 ${gameState.winnerName} 獲勝！`;
-        turnStatus.className = 'mt-2.5 text-xs font-black bg-emerald-400 text-slate-950 px-3 py-0.5 rounded-full shadow';
+        turnStatus.className = 'mt-2 text-[11px] md:text-xs font-black bg-emerald-400 text-slate-950 px-2.5 md:px-3 py-0.5 rounded-full shadow whitespace-nowrap';
       } else if (isMyTurn) {
         turnStatus.textContent = '👉 輪到您出牌！';
-        turnStatus.className = 'mt-2.5 text-xs font-black bg-amber-300 text-slate-950 px-3 py-0.5 rounded-full shadow animate-pulse';
+        turnStatus.className = 'mt-2 text-[11px] md:text-xs font-black bg-amber-300 text-slate-950 px-2.5 md:px-3 py-0.5 rounded-full shadow animate-pulse whitespace-nowrap';
       } else {
-        turnStatus.textContent = `${activePlayer ? activePlayer.name : ''} 行動中...`;
-        turnStatus.className = 'mt-2.5 text-xs font-bold bg-slate-800 text-amber-200 px-3 py-0.5 rounded-full border border-amber-400/30';
+        turnStatus.textContent = `${activePlayer ? activePlayer.name : ''} 行動中`;
+        turnStatus.className = 'mt-2 text-[11px] md:text-xs font-bold bg-slate-900/95 text-amber-200 px-2.5 md:px-3 py-0.5 rounded-full border border-amber-400/40 whitespace-nowrap max-w-[150px] sm:max-w-none truncate';
       }
 
       document.getElementById('drawPileHighlight').classList.toggle('hidden', !(isMyTurn && !gameState.drawnCardId));
@@ -3347,10 +3449,10 @@
         : me.hand.length;
 
       const myBadge = document.getElementById('myPlayerBadge');
-      myBadge.className = `flex items-center gap-3 px-4 py-1.5 rounded-2xl border mb-1 shadow-lg transition-all ${
+      myBadge.className = `flex items-center gap-2.5 px-3.5 py-1 rounded-2xl border mb-0.5 shadow-lg transition-all whitespace-nowrap ${
         isMyTurn
-          ? 'bg-amber-400/20 border-amber-300 ring-2 ring-amber-300/60 seat-active-spotlight'
-          : 'bg-slate-900/85 border-white/15'
+          ? 'bg-slate-900/95 border-amber-300 ring-2 ring-amber-400/75 seat-active-spotlight'
+          : 'bg-slate-900/90 border-white/20'
       }`;
       document.getElementById('myTurnIndicator').classList.toggle('hidden', !isMyTurn);
       document.getElementById('myNameLabel').textContent = me.name + (preUnoArmed ? ' (已準備UNO!)' : '');
@@ -3364,7 +3466,7 @@
 
       const visibleHandCards = me.hand.slice(0, myDisplayedCount);
       const handLen = visibleHandCards.length;
-      const overlapClass = handLen > 12 ? '-ml-9 md:-ml-10' : handLen > 7 ? '-ml-6 md:-ml-7' : '-ml-2 md:-ml-3';
+      const overlapClass = handLen > 10 ? '-ml-7 sm:-ml-9 md:-ml-10' : handLen > 6 ? '-ml-4 sm:-ml-6 md:-ml-7' : '-ml-1.5 sm:-ml-2 md:-ml-3';
 
       visibleHandCards.forEach((card, i) => {
         let isCardPlayable = false;
@@ -3398,86 +3500,80 @@
       }
     }
 
-    // 升級：渲染對手迷你 UNO 卡背扇形 + 高對比即時動作氣泡槽 + 回合聚光燈外框
+    // 升級：渲染對手迷你 UNO 卡背扇形 + 懸浮不推擠版面的動作氣泡槽 + 回合聚光燈外框
     function buildOpponentSeatCard({ player, absIndex }, seatPos = 'top') {
       const spotlightId = visualSpotlightPlayerId || (gameState.status === 'playing' ? gameState.players[gameState.turnIndex]?.id : null);
       const isTurn = spotlightId === player.id && gameState.status === 'playing';
+      const isMobileScreen = window.innerWidth < 768;
 
       const shownCount = visualHandCountOverrides.has(player.id)
         ? visualHandCountOverrides.get(player.id)
         : player.hand.length;
 
       const outerWrap = document.createElement('div');
-      outerWrap.className = 'relative flex flex-col items-center';
+      outerWrap.className = 'relative flex flex-col items-center w-full max-w-[155px] md:w-auto md:max-w-[225px]';
 
       const cardBox = document.createElement('div');
       cardBox.setAttribute('data-seat-card', player.id);
-      cardBox.className = `flex flex-col items-center p-2.5 md:px-4 md:py-2.5 rounded-2xl backdrop-blur-md border-2 transition-all duration-300 min-w-[126px] max-w-[180px] md:max-w-[230px] ${
+      cardBox.className = `flex flex-col items-center w-full px-2 py-1.5 md:px-3.5 md:py-2.5 rounded-2xl backdrop-blur-md border-2 transition-all duration-300 md:min-w-[155px] ${
         isTurn
-          ? 'bg-amber-400/25 border-amber-300 scale-105 seat-active-spotlight'
-          : 'bg-slate-900/85 border-white/15'
+          ? 'bg-slate-900/95 border-amber-300 ring-2 ring-amber-400/70 seat-active-spotlight'
+          : 'bg-slate-900/90 border-white/15'
       }`;
 
       const avatarIcon = player.isAI ? 'fa-robot text-amber-300' : 'fa-user text-sky-300';
       const unoBadge = shownCount === 1 && player.saidUno
-        ? `<span class="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full animate-pulse">UNO!</span>`
+        ? `<span class="bg-red-600 text-white text-[9px] md:text-[10px] font-black px-1.5 py-0.5 rounded-full animate-pulse shrink-0">UNO!</span>`
         : shownCount === 1 && !player.saidUno
-        ? `<span class="bg-amber-400 text-slate-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">剩1張!</span>`
+        ? `<span class="bg-amber-400 text-slate-950 text-[9px] md:text-[10px] font-black px-1.5 py-0.5 rounded-full shrink-0">1張!</span>`
         : '';
 
-      // 迷你 UNO 卡背扇形（最多渲染 10 張視覺卡背，帶自然扇形角度，超過疊加 +N 標記）
-      const fanCount = Math.min(shownCount, 10);
-      const extraCount = Math.max(0, shownCount - 10);
+      // 手機版最多顯示 5 張精巧迷你卡背（搭配單行「N 張」徽章不擠壓）；桌機版顯示最多 8 張
+      const maxFan = isMobileScreen ? 5 : 8;
+      const fanCount = Math.min(shownCount, maxFan);
       let fanCardsHtml = '';
       for (let i = 0; i < fanCount; i++) {
         const mid = (fanCount - 1) / 2;
-        const deg = (i - mid) * (fanCount > 6 ? 4.2 : 6);
-        const yOff = Math.abs(i - mid) * 1.4;
+        const deg = (i - mid) * (fanCount > 5 ? 4 : 5.5);
+        const yOff = Math.abs(i - mid) * 1.1;
         fanCardsHtml += `
           <div style="transform: rotate(${deg.toFixed(1)}deg) translateY(${yOff.toFixed(1)}px);"
-            class="w-5 h-7 md:w-6 md:h-9 rounded-md bg-gradient-to-br from-slate-800 to-slate-950 border border-red-500 ${i > 0 ? '-ml-3 md:-ml-3.5' : ''} shadow-md flex items-center justify-center shrink-0 transition-transform">
-            <div class="w-3.5 h-2 md:w-4 md:h-2.5 rounded-full bg-red-600 border border-yellow-300 transform -rotate-12"></div>
+            class="w-4 h-6 md:w-6 md:h-9 rounded bg-gradient-to-br from-slate-800 to-slate-950 border border-red-500 ${i > 0 ? '-ml-2.5 md:-ml-3.5' : ''} shadow-md flex items-center justify-center shrink-0 transition-transform">
+            <div class="w-2.5 h-1.5 md:w-4 md:h-2.5 rounded-full bg-red-600 border border-yellow-300 transform -rotate-12"></div>
           </div>
         `;
       }
       if (fanCount === 0) {
-        fanCardsHtml = `<span class="text-[11px] font-black text-emerald-300">✨ 已出完</span>`;
-      } else if (extraCount > 0) {
-        fanCardsHtml += `<span class="ml-1 text-[10px] font-black bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded-md border border-amber-400/40">+${extraCount}</span>`;
+        fanCardsHtml = `<span class="text-[10px] md:text-[11px] font-black text-emerald-300 whitespace-nowrap">✨已出完</span>`;
       }
 
       cardBox.innerHTML = `
-        <div class="flex items-center gap-1.5 w-full justify-center">
-          <i class="fa-solid ${avatarIcon} text-xs md:text-sm"></i>
-          <span class="font-black text-xs md:text-sm text-white truncate">${escapeHtml(player.name)}</span>
+        <div class="flex items-center gap-1 w-full justify-center min-w-0">
+          <i class="fa-solid ${avatarIcon} text-[10px] md:text-sm shrink-0"></i>
+          <span class="font-black text-[11px] md:text-sm text-white truncate">${escapeHtml(player.name)}</span>
           ${unoBadge}
         </div>
-        <div class="flex items-center justify-center gap-2 mt-2">
-          <div data-hand-fan="${escapeHtml(player.id)}" class="flex items-center justify-center py-0.5 px-1 min-h-[32px]">
+        <div class="flex items-center justify-center gap-1.5 md:gap-2 mt-1 md:mt-2 w-full">
+          <div data-hand-fan="${escapeHtml(player.id)}" class="flex items-center justify-center py-0.5 px-0.5 min-h-[24px] md:min-h-[32px] shrink-0">
             ${fanCardsHtml}
           </div>
-          <span data-count-badge="${escapeHtml(player.id)}" class="text-xs font-black px-2 py-0.5 rounded-full bg-slate-950/75 border border-white/10 ${shownCount <= 2 ? 'text-red-300 border-red-400/40' : 'text-amber-300'}">${shownCount} 張</span>
+          <span data-count-badge="${escapeHtml(player.id)}" class="text-[11px] md:text-xs font-black px-1.5 md:px-2 py-0.5 rounded-full bg-slate-950/85 border whitespace-nowrap shrink-0 ${shownCount <= 2 ? 'text-red-300 border-red-400/50' : 'text-amber-300 border-white/15'}">${shownCount} 張</span>
         </div>
       `;
 
-      // 依座位方位擺放高對比動作氣泡槽，確保絕不超出螢幕邊緣也不遮擋中央牌堆
+      // 動作氣泡採絕對定位浮層（不推擠牌桌高度，且依左／中／右座位自動防裁切對齊）
       const bubbleSlot = document.createElement('div');
       bubbleSlot.setAttribute('data-bubble-for', player.id);
-      if (seatPos === 'top') {
-        bubbleSlot.className = 'mt-1.5 min-h-[26px] flex justify-center z-30 pointer-events-none';
-        outerWrap.appendChild(cardBox);
-        outerWrap.appendChild(bubbleSlot);
-      } else if (seatPos === 'left') {
-        bubbleSlot.className = 'mb-1.5 min-h-[26px] flex justify-start z-30 pointer-events-none';
-        outerWrap.className = 'relative flex flex-col items-start';
-        outerWrap.appendChild(bubbleSlot);
-        outerWrap.appendChild(cardBox);
+      if (seatPos === 'left') {
+        bubbleSlot.className = 'absolute top-full mt-1 left-0 md:top-auto md:bottom-full md:mb-1.5 z-40 flex justify-start pointer-events-none';
+      } else if (seatPos === 'right') {
+        bubbleSlot.className = 'absolute top-full mt-1 right-0 md:top-auto md:bottom-full md:mb-1.5 z-40 flex justify-end pointer-events-none';
       } else {
-        bubbleSlot.className = 'mb-1.5 min-h-[26px] flex justify-end z-30 pointer-events-none';
-        outerWrap.className = 'relative flex flex-col items-end';
-        outerWrap.appendChild(bubbleSlot);
-        outerWrap.appendChild(cardBox);
+        bubbleSlot.className = 'absolute top-full mt-1 left-1/2 -translate-x-1/2 z-40 flex justify-center pointer-events-none';
       }
+
+      outerWrap.appendChild(cardBox);
+      outerWrap.appendChild(bubbleSlot);
 
       return outerWrap;
     }
@@ -4529,8 +4625,8 @@
       document.querySelectorAll('.speed-mode-btn').forEach(btn => {
         const active = btn.dataset.speed === currentSpeedKey;
         btn.className = active
-          ? 'speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition bg-amber-400 text-slate-950 shadow'
-          : 'speed-mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white';
+          ? 'speed-mode-btn px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition bg-amber-400 text-slate-950 shadow whitespace-nowrap'
+          : 'speed-mode-btn px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] md:text-xs font-black transition text-slate-300 hover:text-white whitespace-nowrap';
       });
     }
 
@@ -4704,11 +4800,21 @@
       });
       document.getElementById('btnConfirmOk').addEventListener('click', () => {
         document.getElementById('modalConfirm').classList.add('hidden');
-        if (typeof confirmCallback === 'function') confirmCallback();
+        if (typeof confirmCallback === 'function') {
+          const fn = confirmCallback;
+          confirmCallback = null;
+          fn();
+        }
       });
 
       document.getElementById('btnPlayAgain').addEventListener('click', handlePlayAgain);
       document.getElementById('btnBackToMenu').addEventListener('click', leaveCurrentSession);
+
+      window.addEventListener('resize', () => {
+        if (gameState && (currentScreen === 'single' || currentScreen === 'multi') && !isAnimatingSequence) {
+          renderGameTable();
+        }
+      });
     }
 
     async function bootstrapApp() {
